@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../screens/home_screen.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/app_bottom_nav.dart';
 import '../calendar/calendar_screen.dart';
+import '../dashboard/home_screen.dart';
 import '../profile/more_screen.dart';
 import '../timetable/timetable_screen.dart';
 import 'add_assignment_screen.dart';
@@ -15,12 +17,6 @@ class AssignmentsScreen extends StatefulWidget {
 }
 
 class _AssignmentsScreenState extends State<AssignmentsScreen> {
-  static const Color _bgLight = Color(0xFFF8FAFC);
-  static const Color _borderLight = Color(0xFFE2E8F0);
-  static const Color _textPrimary = Color(0xFF0F172A);
-  static const Color _textSecondary = Color(0xFF64748B);
-  static const Color _primaryIndigo = Color(0xFF4F46E5);
-
   String _selectedFilter = 'All';
 
   static const List<Map<String, dynamic>> _assignments = [
@@ -34,7 +30,7 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
       'status': 'Overdue',
       'statusColor': Color(0xFF991B1B),
       'statusBg': Color(0xFFFEE2E2),
-      'borderColor': Color(0xFFFCA5A5),
+      'isOverdue': true,
       'icon': Icons.error_outline_rounded,
       'iconColor': Color(0xFFDC2626),
       'isCompleted': false,
@@ -49,7 +45,7 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
       'status': 'In Progress',
       'statusColor': Color(0xFF92400E),
       'statusBg': Color(0xFFFEF3C7),
-      'borderColor': Color(0xFFE2E8F0),
+      'isOverdue': false,
       'icon': Icons.pending_outlined,
       'iconColor': Color(0xFF4F46E5),
       'isCompleted': false,
@@ -64,7 +60,7 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
       'status': 'Pending',
       'statusColor': Color(0xFF3730A3),
       'statusBg': Color(0xFFE8E7FF),
-      'borderColor': Color(0xFFE2E8F0),
+      'isOverdue': false,
       'icon': Icons.radio_button_unchecked_rounded,
       'iconColor': Color(0xFF64748B),
       'isCompleted': false,
@@ -79,7 +75,7 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
       'status': 'Completed',
       'statusColor': Color(0xFF166534),
       'statusBg': Color(0xFFDCFCE7),
-      'borderColor': Color(0xFFE2E8F0),
+      'isOverdue': false,
       'icon': Icons.check_circle_rounded,
       'iconColor': Color(0xFF10B981),
       'isCompleted': true,
@@ -136,7 +132,7 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
   Widget build(BuildContext context) {
     final visible = _filteredAssignments;
     return Scaffold(
-      backgroundColor: _bgLight,
+      backgroundColor: context.bgColor,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -146,24 +142,24 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Column(
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         '3 Pending • 1 Overdue',
                         style: TextStyle(
                           fontSize: 13,
-                          color: _textSecondary,
+                          color: context.textSecondary,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
                         'Assignments',
                         style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
-                          color: _textPrimary,
+                          color: context.textPrimary,
                         ),
                       ),
                     ],
@@ -185,7 +181,7 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: _primaryIndigo,
+                      backgroundColor: AppColors.primary,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
@@ -222,27 +218,37 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: _buildBottomNavBar(),
+      bottomNavigationBar: AppBottomNav(
+        currentIndex: 2,
+        onTap: _onNavTap,
+      ),
     );
   }
 
   Widget _buildFilterChip(String label) {
+    final isDark = context.isDark;
     final isSelected = _selectedFilter == label;
     return GestureDetector(
       onTap: () => setState(() => _selectedFilter = label),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFE0DCFF) : Colors.white,
+          color: isSelected
+              ? (isDark ? AppColors.primaryLight : AppColors.primarySoft)
+              : context.surfaceColor,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? const Color(0xFFE0DCFF) : _borderLight,
+            color: isSelected
+                ? (isDark ? AppColors.primaryLight : AppColors.primarySoft)
+                : context.borderColor,
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? const Color(0xFF3730A3) : _textPrimary,
+            color: isSelected
+                ? (isDark ? AppColors.darkBackground : const Color(0xFF3730A3))
+                : context.textPrimary,
             fontSize: 13,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
           ),
@@ -252,7 +258,9 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
   }
 
   Widget _buildAssignmentCard(Map<String, dynamic> item) {
+    final isDark = context.isDark;
     final isCompleted = item['isCompleted'] as bool;
+    final isOverdue = item['isOverdue'] as bool;
     final priority = item['priority'] as String;
 
     return GestureDetector(
@@ -270,16 +278,22 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.surfaceColor,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: item['borderColor'] as Color),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.02),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          border: Border.all(
+            color: isOverdue
+                ? (isDark ? const Color(0xFF991B1B) : const Color(0xFFFCA5A5))
+                : context.borderColor,
+          ),
+          boxShadow: isDark
+              ? null
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.02),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
         ),
         child: Column(
           children: [
@@ -300,7 +314,7 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
                         style: TextStyle(
                           fontSize: 15.5,
                           fontWeight: FontWeight.bold,
-                          color: _textPrimary,
+                          color: context.textPrimary,
                           decoration: isCompleted
                               ? TextDecoration.lineThrough
                               : null,
@@ -309,9 +323,9 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
                       const SizedBox(height: 3),
                       Text(
                         item['subtitle'] as String,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
-                          color: _textSecondary,
+                          color: context.textSecondary,
                         ),
                       ),
                     ],
@@ -345,17 +359,17 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
                 children: [
                   Text(
                     priority,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
-                      color: _textSecondary,
+                      color: context.textSecondary,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  const Text(
+                  Text(
                     'View Details',
                     style: TextStyle(
                       fontSize: 12.5,
-                      color: _primaryIndigo,
+                      color: context.primaryColor,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -363,72 +377,6 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
               ),
             ],
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBottomNavBar() {
-    const items = [
-      (icon: Icons.home_outlined, label: 'Home'),
-      (icon: Icons.view_week_outlined, label: 'Timetable'),
-      (icon: Icons.check_circle_rounded, label: 'Tasks'),
-      (icon: Icons.calendar_today_outlined, label: 'Calendar'),
-      (icon: Icons.menu_rounded, label: 'More'),
-    ];
-
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: _borderLight)),
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: List.generate(items.length, (i) {
-            final selected = i == 2;
-            final item = items[i];
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _onNavTap(i),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? const Color(0xFFE0DCFF)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Icon(
-                      item.icon,
-                      size: 20,
-                      color: selected
-                          ? const Color(0xFF1E1B4B)
-                          : _textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    item.label,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight:
-                          selected ? FontWeight.bold : FontWeight.w500,
-                      color: selected ? _primaryIndigo : _textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
         ),
       ),
     );

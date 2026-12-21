@@ -1,5 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/theme_controller.dart';
+import '../../core/widgets/circular_icon_button.dart';
+
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -8,52 +12,39 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  static const Color _bgLight = Color(0xFFF8FAFC);
-  static const Color _borderLight = Color(0xFFE2E8F0);
-  static const Color _textPrimary = Color(0xFF0F172A);
-  static const Color _textSecondary = Color(0xFF64748B);
-  static const Color _primaryIndigo = Color(0xFF4F46E5);
-
-  bool _darkMode = false;
   bool _lectureAlerts = true;
   bool _deadlineReminders = true;
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final bgColor = context.bgColor;
+    final surfaceColor = context.surfaceColor;
+    final borderColor = context.borderColor;
+    final textPrimary = context.textPrimary;
+    final textSecondary = context.textSecondary;
+    final dividerColor = context.dividerColor;
+
     return Scaffold(
-      backgroundColor: _bgLight,
+      backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: _bgLight,
+        backgroundColor: bgColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         leadingWidth: 64,
         leading: Padding(
           padding: const EdgeInsets.only(left: 16),
           child: Center(
-            child: InkWell(
-              onTap: () => Navigator.pop(context),
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: _borderLight),
-                ),
-                child: const Icon(
-                  Icons.arrow_back_rounded,
-                  color: _textPrimary,
-                  size: 20,
-                ),
-              ),
+            child: CircularIconButton(
+              icon: Icons.arrow_back_rounded,
+              onPressed: () => Navigator.pop(context),
             ),
           ),
         ),
-        title: const Text(
+        title: Text(
           'Settings',
           style: TextStyle(
-            color: _textPrimary,
+            color: textPrimary,
             fontWeight: FontWeight.bold,
             fontSize: 19.5,
           ),
@@ -66,106 +57,125 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Appearance',
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.bold,
-                  color: _textSecondary,
+                  color: textSecondary,
                 ),
               ),
               const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: _borderLight),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.02),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
+              ValueListenableBuilder<ThemeMode>(
+                valueListenable: ThemeController.instance,
+                builder: (context, mode, _) {
+                  final darkEnabled = mode == ThemeMode.dark;
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
                     ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Theme Mode',
-                            style: TextStyle(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.bold,
-                              color: _textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _darkMode ? 'Dark mode active' : 'Light mode active',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: _textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
+                    decoration: BoxDecoration(
+                      color: surfaceColor,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: borderColor),
+                      boxShadow: isDark
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.02),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE0DCFF),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        _darkMode ? 'Dark' : 'Light',
-                        style: const TextStyle(
-                          color: Color(0xFF1E1B4B),
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.bold,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Theme Mode',
+                                style: TextStyle(
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                darkEnabled
+                                    ? 'Dark mode active'
+                                    : 'Light mode active',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: darkEnabled
+                                ? AppColors.primaryLight.withValues(alpha: 0.2)
+                                : AppColors.primarySoft,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            darkEnabled ? 'Dark' : 'Light',
+                            style: TextStyle(
+                              color: darkEnabled
+                                  ? AppColors.primaryLight
+                                  : AppColors.primaryDark,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Switch(
+                          value: darkEnabled,
+                          onChanged: ThemeController.instance.setDarkMode,
+                          activeThumbColor: Colors.white,
+                          activeTrackColor: context.primaryColor,
+                          inactiveThumbColor: Colors.white,
+                          inactiveTrackColor: AppColors.border,
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 10),
-                    Switch(
-                      value: _darkMode,
-                      onChanged: (val) => setState(() => _darkMode = val),
-                      activeThumbColor: Colors.white,
-                      activeTrackColor: _primaryIndigo,
-                      inactiveThumbColor: Colors.white,
-                      inactiveTrackColor: const Color(0xFFE2E8F0),
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
               const SizedBox(height: 22),
-              const Text(
+              Text(
                 'Reminders',
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.bold,
-                  color: _textSecondary,
+                  color: textSecondary,
                 ),
               ),
               const SizedBox(height: 10),
               Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: surfaceColor,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: _borderLight),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.02),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+                  border: Border.all(color: borderColor),
+                  boxShadow: isDark
+                      ? null
+                      : [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.02),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                 ),
                 child: Column(
                   children: [
@@ -175,10 +185,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       value: _lectureAlerts,
                       onChanged: (val) => setState(() => _lectureAlerts = val),
                     ),
-                    const Divider(
+                    Divider(
                       height: 1,
                       thickness: 1,
-                      color: Color(0xFFF1F5F9),
+                      color: dividerColor,
                       indent: 16,
                       endIndent: 16,
                     ),
@@ -193,27 +203,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: 22),
-              const Text(
+              Text(
                 'Local Data',
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.bold,
-                  color: _textSecondary,
+                  color: textSecondary,
                 ),
               ),
               const SizedBox(height: 10),
               Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: surfaceColor,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: _borderLight),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.02),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+                  border: Border.all(color: borderColor),
+                  boxShadow: isDark
+                      ? null
+                      : [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.02),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                 ),
                 child: Column(
                   children: [
@@ -228,8 +240,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(20),
                       ),
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 16,
                         ),
@@ -244,15 +256,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     style: TextStyle(
                                       fontSize: 15.5,
                                       fontWeight: FontWeight.bold,
-                                      color: _textPrimary,
+                                      color: textPrimary,
                                     ),
                                   ),
-                                  SizedBox(height: 2),
+                                  const SizedBox(height: 2),
                                   Text(
                                     'Save JSON archive to device storage',
                                     style: TextStyle(
                                       fontSize: 13,
-                                      color: _textSecondary,
+                                      color: textSecondary,
                                     ),
                                   ),
                                 ],
@@ -260,17 +272,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                             Icon(
                               Icons.download_rounded,
-                              color: _primaryIndigo,
+                              color: context.primaryColor,
                               size: 21,
                             ),
                           ],
                         ),
                       ),
                     ),
-                    const Divider(
+                    Divider(
                       height: 1,
                       thickness: 1,
-                      color: Color(0xFFF1F5F9),
+                      color: dividerColor,
                       indent: 16,
                       endIndent: 16,
                     ),
@@ -285,8 +297,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       borderRadius: const BorderRadius.vertical(
                         bottom: Radius.circular(20),
                       ),
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 16,
                         ),
@@ -301,15 +313,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     style: TextStyle(
                                       fontSize: 15.5,
                                       fontWeight: FontWeight.bold,
-                                      color: Color(0xFF991B1B),
+                                      color: isDark
+                                          ? const Color(0xFFFCA5A5)
+                                          : AppColors.dangerDark,
                                     ),
                                   ),
-                                  SizedBox(height: 2),
+                                  const SizedBox(height: 2),
                                   Text(
                                     'Clear all local tasks and schedules',
                                     style: TextStyle(
                                       fontSize: 13,
-                                      color: _textSecondary,
+                                      color: textSecondary,
                                     ),
                                   ),
                                 ],
@@ -317,7 +331,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                             Icon(
                               Icons.delete_forever_outlined,
-                              color: Color(0xFFDC2626),
+                              color: isDark
+                                  ? const Color(0xFFF87171)
+                                  : AppColors.danger,
                               size: 21,
                             ),
                           ],
@@ -331,18 +347,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: surfaceColor,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: _borderLight),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.02),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+                  border: Border.all(color: borderColor),
+                  boxShadow: isDark
+                      ? null
+                      : [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.02),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Expanded(
                       child: Column(
@@ -353,15 +371,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             style: TextStyle(
                               fontSize: 15.5,
                               fontWeight: FontWeight.bold,
-                              color: _textPrimary,
+                              color: textPrimary,
                             ),
                           ),
-                          SizedBox(height: 2),
+                          const SizedBox(height: 2),
                           Text(
                             'Version 1.0.0 • Offline-First Android',
                             style: TextStyle(
                               fontSize: 13,
-                              color: _textSecondary,
+                              color: textSecondary,
                             ),
                           ),
                         ],
@@ -369,7 +387,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     Icon(
                       Icons.verified_outlined,
-                      color: _primaryIndigo,
+                      color: context.primaryColor,
                       size: 22,
                     ),
                   ],
@@ -398,18 +416,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15.5,
                     fontWeight: FontWeight.bold,
-                    color: _textPrimary,
+                    color: context.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
-                    color: _textSecondary,
+                    color: context.textSecondary,
                   ),
                 ),
               ],
@@ -419,9 +437,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             value: value,
             onChanged: onChanged,
             activeThumbColor: Colors.white,
-            activeTrackColor: _primaryIndigo,
+            activeTrackColor: context.primaryColor,
             inactiveThumbColor: Colors.white,
-            inactiveTrackColor: const Color(0xFFE2E8F0),
+            inactiveTrackColor: context.isDark
+                ? AppColors.darkBorder
+                : AppColors.border,
           ),
         ],
       ),

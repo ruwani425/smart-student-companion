@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../screens/home_screen.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/app_bottom_nav.dart';
 import '../assignments/assignments_screen.dart';
+import '../dashboard/home_screen.dart';
 import '../profile/more_screen.dart';
 import '../study_planner/study_planner_screen.dart';
 import '../timetable/lecture_details_screen.dart';
@@ -15,12 +17,6 @@ class CalendarScreen extends StatefulWidget {
 }
 
 class _CalendarScreenState extends State<CalendarScreen> {
-  static const Color _bgLight = Color(0xFFF8FAFC);
-  static const Color _borderLight = Color(0xFFE2E8F0);
-  static const Color _textPrimary = Color(0xFF0F172A);
-  static const Color _textSecondary = Color(0xFF64748B);
-  static const Color _primaryIndigo = Color(0xFF4F46E5);
-
   String _viewMode = 'Month';
   String _selectedDay = '18';
 
@@ -76,8 +72,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
     return Scaffold(
-      backgroundColor: _bgLight,
+      backgroundColor: context.bgColor,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -87,20 +84,20 @@ class _CalendarScreenState extends State<CalendarScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     'December 2026',
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
-                      color: _textPrimary,
+                      color: context.textPrimary,
                     ),
                   ),
                   Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: context.surfaceColor,
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: _borderLight),
+                      border: Border.all(color: context.borderColor),
                     ),
                     child: Row(
                       children: [
@@ -115,16 +112,18 @@ class _CalendarScreenState extends State<CalendarScreen> {
               Container(
                 padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.surfaceColor,
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: _borderLight),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.02),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
+                  border: Border.all(color: context.borderColor),
+                  boxShadow: isDark
+                      ? null
+                      : [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.02),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
                 ),
                 child: Column(
                   children: [
@@ -175,7 +174,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                 '17',
                                 dotColor: const Color(0xFFF59E0B),
                               ),
-                              _buildDayCell('18', dotColor: _primaryIndigo),
+                              _buildDayCell(
+                                '18',
+                                dotColor: context.primaryColor,
+                              ),
                               _buildDayCell(
                                 '19',
                                 dotColor: const Color(0xFFF59E0B),
@@ -187,7 +189,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             children: [
                               _buildDayCell(
                                 '21',
-                                dotColor: const Color(0xFF0D9488),
+                                dotColor: AppColors.accentTeal,
                               ),
                               _buildDayCell(
                                 '22',
@@ -216,7 +218,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             '17',
                             dotColor: const Color(0xFFF59E0B),
                           ),
-                          _buildDayCell('18', dotColor: _primaryIndigo),
+                          _buildDayCell('18', dotColor: context.primaryColor),
                           _buildDayCell(
                             '19',
                             dotColor: const Color(0xFFF59E0B),
@@ -225,15 +227,18 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         ],
                       ),
                     const SizedBox(height: 12),
-                    const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                    Divider(height: 1, color: context.dividerColor),
                     const SizedBox(height: 12),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
-                        _buildLegendItem(_primaryIndigo, 'Lectures'),
-                        _buildLegendItem(const Color(0xFFF59E0B), 'Assignments'),
+                        _buildLegendItem(context.primaryColor, 'Lectures'),
+                        _buildLegendItem(
+                          const Color(0xFFF59E0B),
+                          'Assignments',
+                        ),
                         _buildLegendItem(const Color(0xFFEF4444), 'Exams'),
-                        _buildLegendItem(const Color(0xFF0D9488), 'Study'),
+                        _buildLegendItem(AppColors.accentTeal, 'Study'),
                       ],
                     ),
                   ],
@@ -242,10 +247,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
               const SizedBox(height: 22),
               Text(
                 'Events on $_selectedDayTitle',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
-                  color: _textPrimary,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 12),
@@ -253,8 +258,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 title: 'Data Structures Lecture',
                 time: '10:00 – 11:30 AM • Eng. Hall 304',
                 tag: 'Lecture',
-                tagColor: const Color(0xFF3730A3),
-                tagBgColor: const Color(0xFFE8E7FF),
+                tagColor: isDark
+                    ? AppColors.primaryLight
+                    : const Color(0xFF3730A3),
+                tagBgColor: isDark
+                    ? const Color(0xFF232B42)
+                    : const Color(0xFFE8E7FF),
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -267,8 +276,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 title: 'Linear Algebra Review',
                 time: '04:00 – 04:45 PM • Focus Session',
                 tag: 'Study',
-                tagColor: const Color(0xFF065F46),
-                tagBgColor: const Color(0xFFB9F3EA),
+                tagColor: isDark
+                    ? AppColors.accentTealLight
+                    : AppColors.accentTealDark,
+                tagBgColor: isDark
+                    ? const Color(0xFF15383A)
+                    : const Color(0xFFB9F3EA),
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -280,24 +293,32 @@ class _CalendarScreenState extends State<CalendarScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: _buildBottomNavBar(),
+      bottomNavigationBar: AppBottomNav(
+        currentIndex: 3,
+        onTap: _onNavTap,
+      ),
     );
   }
 
   Widget _buildModeTab(String label) {
+    final isDark = context.isDark;
     final active = _viewMode == label;
     return GestureDetector(
       onTap: () => setState(() => _viewMode = label),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
-          color: active ? const Color(0xFFE0DCFF) : Colors.transparent,
+          color: active
+              ? (isDark ? AppColors.primaryLight : AppColors.primarySoft)
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: active ? const Color(0xFF3730A3) : _textSecondary,
+            color: active
+                ? (isDark ? AppColors.darkBackground : const Color(0xFF3730A3))
+                : context.textSecondary,
             fontWeight: FontWeight.bold,
             fontSize: 13,
           ),
@@ -323,7 +344,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
               width: 34,
               height: 34,
               decoration: BoxDecoration(
-                color: isSelected ? _primaryIndigo : Colors.transparent,
+                color: isSelected ? AppColors.primary : Colors.transparent,
                 shape: BoxShape.circle,
               ),
               child: Center(
@@ -334,7 +355,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                     color: isSelected
                         ? Colors.white
-                        : (isMuted ? const Color(0xFF94A3B8) : _textPrimary),
+                        : (isMuted ? AppColors.textMuted : context.textPrimary),
                   ),
                 ),
               ),
@@ -354,7 +375,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     );
   }
 
-  static Widget _buildLegendItem(Color color, String label) {
+  Widget _buildLegendItem(Color color, String label) {
     return Row(
       children: [
         Container(
@@ -365,9 +386,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
         const SizedBox(width: 5),
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11.5,
-            color: _textSecondary,
+            color: context.textSecondary,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -383,21 +404,24 @@ class _CalendarScreenState extends State<CalendarScreen> {
     required Color tagBgColor,
     required VoidCallback onTap,
   }) {
+    final isDark = context.isDark;
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.surfaceColor,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: _borderLight),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.02),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          border: Border.all(color: context.borderColor),
+          boxShadow: isDark
+              ? null
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.02),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -408,18 +432,18 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15.5,
                       fontWeight: FontWeight.bold,
-                      color: _textPrimary,
+                      color: context.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     time,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
-                      color: _textSecondary,
+                      color: context.textSecondary,
                     ),
                   ),
                 ],
@@ -446,72 +470,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
       ),
     );
   }
-
-  Widget _buildBottomNavBar() {
-    const items = [
-      (icon: Icons.home_outlined, label: 'Home'),
-      (icon: Icons.view_week_outlined, label: 'Timetable'),
-      (icon: Icons.check_circle_outline_rounded, label: 'Tasks'),
-      (icon: Icons.calendar_month_rounded, label: 'Calendar'),
-      (icon: Icons.menu_rounded, label: 'More'),
-    ];
-
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: _borderLight)),
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: List.generate(items.length, (i) {
-            final selected = i == 3;
-            final item = items[i];
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _onNavTap(i),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? const Color(0xFFE0DCFF)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Icon(
-                      item.icon,
-                      size: 20,
-                      color: selected
-                          ? const Color(0xFF1E1B4B)
-                          : _textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    item.label,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight:
-                          selected ? FontWeight.bold : FontWeight.w500,
-                      color: selected ? _primaryIndigo : _textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
-        ),
-      ),
-    );
-  }
 }
 
 class _WeekdayLabel extends StatelessWidget {
@@ -523,8 +481,8 @@ class _WeekdayLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: const TextStyle(
-        color: Color(0xFF64748B),
+      style: TextStyle(
+        color: context.textSecondary,
         fontSize: 12.5,
         fontWeight: FontWeight.w600,
       ),

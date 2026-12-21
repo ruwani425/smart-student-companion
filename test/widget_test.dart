@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:smart_student_companion/core/theme/app_colors.dart';
+import 'package:smart_student_companion/core/theme/theme_controller.dart';
 import 'package:smart_student_companion/features/assignments/add_assignment_screen.dart';
 import 'package:smart_student_companion/features/assignments/assignment_details_screen.dart';
 import 'package:smart_student_companion/features/assignments/assignments_empty_screen.dart';
@@ -349,5 +351,23 @@ void main() {
     expect(find.text('Algorithms & Complexity'), findsOneWidget);
     expect(find.text('Preparation Status'), findsOneWidget);
     expect(find.text('Start Revision Session'), findsOneWidget);
+  });
+
+  testWidgets('Dark mode toggle updates app theme and surfaces', (
+    WidgetTester tester,
+  ) async {
+    ThemeController.instance.setDarkMode(false);
+    await tester.pumpWidget(const SmartStudentCompanionApp());
+
+    final lightScaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(lightScaffold.backgroundColor, AppColors.background);
+
+    ThemeController.instance.setDarkMode(true);
+    await tester.pumpAndSettle();
+
+    final darkScaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(darkScaffold.backgroundColor, AppColors.darkBackground);
+
+    ThemeController.instance.setDarkMode(false);
   });
 }

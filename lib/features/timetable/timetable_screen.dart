@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../screens/home_screen.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/app_bottom_nav.dart';
 import '../assignments/assignments_screen.dart';
 import '../calendar/calendar_screen.dart';
+import '../dashboard/home_screen.dart';
 import '../profile/more_screen.dart';
 import 'add_lecture_screen.dart';
 import 'lecture_details_screen.dart';
@@ -15,12 +17,6 @@ class TimetableScreen extends StatefulWidget {
 }
 
 class _TimetableScreenState extends State<TimetableScreen> {
-  static const Color _bgLight = Color(0xFFF8FAFC);
-  static const Color _borderLight = Color(0xFFE2E8F0);
-  static const Color _textPrimary = Color(0xFF0F172A);
-  static const Color _textSecondary = Color(0xFF64748B);
-  static const Color _primaryIndigo = Color(0xFF4F46E5);
-
   int _selectedDayIndex = 4;
 
   static const _days = [
@@ -69,8 +65,9 @@ class _TimetableScreenState extends State<TimetableScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
     return Scaffold(
-      backgroundColor: _bgLight,
+      backgroundColor: context.bgColor,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -80,7 +77,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -88,17 +85,17 @@ class _TimetableScreenState extends State<TimetableScreen> {
                           'Week 12 • Dec 14 – Dec 20',
                           style: TextStyle(
                             fontSize: 13,
-                            color: _textSecondary,
+                            color: context.textSecondary,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
-                        SizedBox(height: 2),
+                        const SizedBox(height: 2),
                         Text(
                           'Weekly Timetable',
                           style: TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
-                            color: _textPrimary,
+                            color: context.textPrimary,
                           ),
                         ),
                       ],
@@ -121,7 +118,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: _primaryIndigo,
+                      backgroundColor: AppColors.primary,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
@@ -136,18 +133,23 @@ class _TimetableScreenState extends State<TimetableScreen> {
               ),
               const SizedBox(height: 20),
               Container(
-                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 10,
+                  horizontal: 8,
+                ),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.surfaceColor,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: _borderLight),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.02),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+                  border: Border.all(color: context.borderColor),
+                  boxShadow: isDark
+                      ? null
+                      : [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.02),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -168,20 +170,26 @@ class _TimetableScreenState extends State<TimetableScreen> {
                   time: '10:00 – 11:30',
                   title: 'Data Structures',
                   location: 'Eng. Hall 304 • Prof. Sarah Jenkins',
-                  bgColor: const Color(0xFFECEBFF),
-                  codeColor: const Color(0xFF4338CA),
-                  titleColor: const Color(0xFF1E1B4B),
-                  subtitleColor: const Color(0xFF312E81),
+                  bgColor: isDark
+                      ? const Color(0xFF232B42)
+                      : const Color(0xFFECEBFF),
+                  codeColor: isDark
+                      ? AppColors.primaryLight
+                      : const Color(0xFF4338CA),
+                  titleColor: isDark ? Colors.white : const Color(0xFF1E1B4B),
+                  subtitleColor: isDark
+                      ? const Color(0xFFCBD5E1)
+                      : const Color(0xFF312E81),
                 ),
               ]),
               const SizedBox(height: 18),
               _buildTimeSlotRow('12:00', [
-                const Padding(
-                  padding: EdgeInsets.only(top: 1),
+                Padding(
+                  padding: const EdgeInsets.only(top: 1),
                   child: Text(
                     'Lunch & Free Period',
                     style: TextStyle(
-                      color: _textSecondary,
+                      color: context.textSecondary,
                       fontSize: 13.5,
                       fontWeight: FontWeight.w500,
                     ),
@@ -195,10 +203,16 @@ class _TimetableScreenState extends State<TimetableScreen> {
                   time: '13:30 – 15:00',
                   title: 'Linear Algebra',
                   location: 'Science 112 • Dr. Marcus Vance',
-                  bgColor: const Color(0xFFF6ECFF),
-                  codeColor: const Color(0xFF6D28D9),
-                  titleColor: const Color(0xFF3B0764),
-                  subtitleColor: const Color(0xFF581C87),
+                  bgColor: isDark
+                      ? const Color(0xFF2B2342)
+                      : const Color(0xFFF6ECFF),
+                  codeColor: isDark
+                      ? const Color(0xFFD8B4FE)
+                      : const Color(0xFF6D28D9),
+                  titleColor: isDark ? Colors.white : const Color(0xFF3B0764),
+                  subtitleColor: isDark
+                      ? const Color(0xFFE9D5FF)
+                      : const Color(0xFF581C87),
                 ),
               ]),
               const SizedBox(height: 18),
@@ -208,17 +222,26 @@ class _TimetableScreenState extends State<TimetableScreen> {
                   time: '15:30 – 17:00',
                   title: 'Operating Systems Lab',
                   location: 'Computing Lab 2 • TA Elena Rostova',
-                  bgColor: const Color(0xFFCCFBF1),
-                  codeColor: const Color(0xFF0F766E),
-                  titleColor: const Color(0xFF042F2E),
-                  subtitleColor: const Color(0xFF115E59),
+                  bgColor: isDark
+                      ? const Color(0xFF15383A)
+                      : AppColors.accentTealSoft,
+                  codeColor: isDark
+                      ? AppColors.accentTealLight
+                      : const Color(0xFF0F766E),
+                  titleColor: isDark ? Colors.white : const Color(0xFF042F2E),
+                  subtitleColor: isDark
+                      ? const Color(0xFF99F6E4)
+                      : const Color(0xFF115E59),
                 ),
               ]),
             ],
           ),
         ),
       ),
-      bottomNavigationBar: _buildBottomNavBar(),
+      bottomNavigationBar: AppBottomNav(
+        currentIndex: 1,
+        onTap: _onNavTap,
+      ),
     );
   }
 
@@ -233,7 +256,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? _primaryIndigo : Colors.transparent,
+          color: isSelected ? AppColors.primary : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
@@ -242,7 +265,9 @@ class _TimetableScreenState extends State<TimetableScreen> {
               day,
               style: TextStyle(
                 fontSize: 12,
-                color: isSelected ? Colors.white.withValues(alpha: 0.85) : _textSecondary,
+                color: isSelected
+                    ? Colors.white.withValues(alpha: 0.85)
+                    : context.textSecondary,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -251,7 +276,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
               date,
               style: TextStyle(
                 fontSize: 15,
-                color: isSelected ? Colors.white : _textPrimary,
+                color: isSelected ? Colors.white : context.textPrimary,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -271,9 +296,9 @@ class _TimetableScreenState extends State<TimetableScreen> {
             padding: const EdgeInsets.only(top: 2),
             child: Text(
               time,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: _textSecondary,
+                color: context.textSecondary,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -300,6 +325,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
     required Color titleColor,
     required Color subtitleColor,
   }) {
+    final isDark = context.isDark;
     return GestureDetector(
       onTap: () => Navigator.push(
         context,
@@ -323,7 +349,9 @@ class _TimetableScreenState extends State<TimetableScreen> {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.12)
+                        : Colors.white,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
@@ -364,72 +392,6 @@ class _TimetableScreenState extends State<TimetableScreen> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBottomNavBar() {
-    const items = [
-      (icon: Icons.home_outlined, label: 'Home'),
-      (icon: Icons.view_week_rounded, label: 'Timetable'),
-      (icon: Icons.check_circle_outline_rounded, label: 'Tasks'),
-      (icon: Icons.calendar_today_outlined, label: 'Calendar'),
-      (icon: Icons.menu_rounded, label: 'More'),
-    ];
-
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: _borderLight)),
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: List.generate(items.length, (i) {
-            final selected = i == 1;
-            final item = items[i];
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _onNavTap(i),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? const Color(0xFFE0DCFF)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Icon(
-                      item.icon,
-                      size: 20,
-                      color: selected
-                          ? const Color(0xFF1E1B4B)
-                          : _textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    item.label,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight:
-                          selected ? FontWeight.bold : FontWeight.w500,
-                      color: selected ? _primaryIndigo : _textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
         ),
       ),
     );

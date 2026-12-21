@@ -1,19 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../screens/home_screen.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/app_bottom_nav.dart';
 import '../calendar/calendar_screen.dart';
+import '../dashboard/home_screen.dart';
 import '../profile/more_screen.dart';
 import '../timetable/timetable_screen.dart';
 import 'add_assignment_screen.dart';
 
 class AssignmentsEmptyScreen extends StatelessWidget {
   const AssignmentsEmptyScreen({super.key});
-
-  static const Color _bgLight = Color(0xFFF8FAFC);
-  static const Color _borderLight = Color(0xFFE2E8F0);
-  static const Color _textPrimary = Color(0xFF0F172A);
-  static const Color _textSecondary = Color(0xFF64748B);
-  static const Color _primaryIndigo = Color(0xFF4F46E5);
 
   void _onNavTap(BuildContext context, int index) {
     if (index == 2) return;
@@ -51,29 +47,30 @@ class AssignmentsEmptyScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
     return Scaffold(
-      backgroundColor: _bgLight,
+      backgroundColor: context.bgColor,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 '0 Pending',
                 style: TextStyle(
                   fontSize: 13,
-                  color: _textSecondary,
+                  color: context.textSecondary,
                   fontWeight: FontWeight.w500,
                 ),
               ),
               const SizedBox(height: 2),
-              const Text(
+              Text(
                 'Assignments',
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
-                  color: _textPrimary,
+                  color: context.textPrimary,
                 ),
               ),
               Expanded(
@@ -85,33 +82,37 @@ class AssignmentsEmptyScreen extends StatelessWidget {
                         Container(
                           width: 96,
                           height: 96,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFE0DCFF),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? AppColors.primaryLight.withValues(alpha: 0.2)
+                                : AppColors.primarySoft,
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.task_alt_rounded,
                             size: 40,
-                            color: Color(0xFF1E1B4B),
+                            color: isDark
+                                ? AppColors.primaryLight
+                                : AppColors.primaryDark,
                           ),
                         ),
                         const SizedBox(height: 24),
-                        const Text(
+                        Text(
                           'No assignments yet',
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: _textPrimary,
+                            color: context.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 10),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 20),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
                           child: Text(
                             'Add your upcoming coursework, lab reports, and project deadlines to stay on track this semester.',
                             style: TextStyle(
                               fontSize: 14.5,
-                              color: _textSecondary,
+                              color: context.textSecondary,
                               height: 1.5,
                             ),
                             textAlign: TextAlign.center,
@@ -139,7 +140,7 @@ class AssignmentsEmptyScreen extends StatelessWidget {
                             ),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: _primaryIndigo,
+                            backgroundColor: AppColors.primary,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 24,
@@ -159,72 +160,9 @@ class AssignmentsEmptyScreen extends StatelessWidget {
           ),
         ),
       ),
-      bottomNavigationBar: _buildBottomNavBar(context),
-    );
-  }
-
-  Widget _buildBottomNavBar(BuildContext context) {
-    const items = [
-      (icon: Icons.home_outlined, label: 'Home'),
-      (icon: Icons.view_week_outlined, label: 'Timetable'),
-      (icon: Icons.check_circle_rounded, label: 'Tasks'),
-      (icon: Icons.calendar_today_outlined, label: 'Calendar'),
-      (icon: Icons.menu_rounded, label: 'More'),
-    ];
-
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: _borderLight)),
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: List.generate(items.length, (i) {
-            final selected = i == 2;
-            final item = items[i];
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _onNavTap(context, i),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? const Color(0xFFE0DCFF)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Icon(
-                      item.icon,
-                      size: 20,
-                      color: selected
-                          ? const Color(0xFF1E1B4B)
-                          : _textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    item.label,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight:
-                          selected ? FontWeight.bold : FontWeight.w500,
-                      color: selected ? _primaryIndigo : _textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
-        ),
+      bottomNavigationBar: AppBottomNav(
+        currentIndex: 2,
+        onTap: (index) => _onNavTap(context, index),
       ),
     );
   }

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'core/theme/app_theme.dart';
+import 'core/theme/theme_controller.dart';
 import 'features/dashboard/dashboard_screen.dart';
 
 void main() {
@@ -11,11 +13,18 @@ class SmartStudentCompanionApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Smart Student Companion',
-      theme: ThemeData(primarySwatch: Colors.blue, useMaterial3: true),
-      home: const DashboardScreen(),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeController.instance,
+      builder: (context, themeMode, _) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'Smart Student Companion',
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: themeMode,
+          home: const DashboardScreen(),
+        );
+      },
     );
   }
 }

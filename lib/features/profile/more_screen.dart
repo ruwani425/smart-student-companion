@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../screens/home_screen.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/theme_controller.dart';
+import '../../core/widgets/app_bottom_nav.dart';
 import '../assignments/assignments_screen.dart';
 import '../calendar/calendar_screen.dart';
+import '../dashboard/home_screen.dart';
 import '../exams/exams_screen.dart';
 import '../notes/notes_screen.dart';
 import '../study_planner/study_planner_main_screen.dart';
@@ -20,14 +23,6 @@ class MoreScreen extends StatefulWidget {
 }
 
 class _MoreScreenState extends State<MoreScreen> {
-  static const Color _bgLight = Color(0xFFF8FAFC);
-  static const Color _borderLight = Color(0xFFE2E8F0);
-  static const Color _textPrimary = Color(0xFF0F172A);
-  static const Color _textSecondary = Color(0xFF64748B);
-  static const Color _primaryIndigo = Color(0xFF4F46E5);
-
-  bool _darkMode = false;
-
   void _onNavTap(int index) {
     if (index == 4) return;
     if (index == 0) {
@@ -64,20 +59,28 @@ class _MoreScreenState extends State<MoreScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final bgColor = context.bgColor;
+    final surfaceColor = context.surfaceColor;
+    final borderColor = context.borderColor;
+    final textPrimary = context.textPrimary;
+    final textSecondary = context.textSecondary;
+    final dividerColor = context.dividerColor;
+
     return Scaffold(
-      backgroundColor: _bgLight,
+      backgroundColor: bgColor,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'More',
                 style: TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.bold,
-                  color: _textPrimary,
+                  color: textPrimary,
                 ),
               ),
               const SizedBox(height: 18),
@@ -91,16 +94,18 @@ class _MoreScreenState extends State<MoreScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: surfaceColor,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: _borderLight),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.02),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+                    border: Border.all(color: borderColor),
+                    boxShadow: isDark
+                        ? null
+                        : [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.02),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
                   ),
                   child: Row(
                     children: [
@@ -112,10 +117,12 @@ class _MoreScreenState extends State<MoreScreen> {
                             'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=256&auto=format&fit=crop',
                             fit: BoxFit.cover,
                             errorBuilder: (_, _, _) => Container(
-                              color: const Color(0xFFEEF2FF),
-                              child: const Icon(
+                              color: isDark
+                                  ? AppColors.darkDivider
+                                  : AppColors.primarySurface,
+                              child: Icon(
                                 Icons.person_rounded,
-                                color: _primaryIndigo,
+                                color: context.primaryColor,
                                 size: 28,
                               ),
                             ),
@@ -123,7 +130,7 @@ class _MoreScreenState extends State<MoreScreen> {
                         ),
                       ),
                       const SizedBox(width: 16),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -132,23 +139,23 @@ class _MoreScreenState extends State<MoreScreen> {
                               style: TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.bold,
-                                color: _textPrimary,
+                                color: textPrimary,
                               ),
                             ),
-                            SizedBox(height: 3),
+                            const SizedBox(height: 3),
                             Text(
                               'B.S. Computer Science • Year 3',
                               style: TextStyle(
                                 fontSize: 13,
-                                color: _textSecondary,
+                                color: textSecondary,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const Icon(
+                      Icon(
                         Icons.chevron_right_rounded,
-                        color: _textSecondary,
+                        color: textSecondary,
                         size: 20,
                       ),
                     ],
@@ -156,33 +163,35 @@ class _MoreScreenState extends State<MoreScreen> {
                 ),
               ),
               const SizedBox(height: 22),
-              const Text(
+              Text(
                 'Academic Tools',
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.bold,
-                  color: _textSecondary,
+                  color: textSecondary,
                 ),
               ),
               const SizedBox(height: 10),
               Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: surfaceColor,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: _borderLight),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.02),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+                  border: Border.all(color: borderColor),
+                  boxShadow: isDark
+                      ? null
+                      : [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.02),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                 ),
                 child: Column(
                   children: [
                     _buildMenuItem(
                       icon: Icons.timer_outlined,
-                      iconColor: _primaryIndigo,
+                      iconColor: context.primaryColor,
                       title: 'Study Planner & Focus',
                       onTap: () => Navigator.push(
                         context,
@@ -191,30 +200,36 @@ class _MoreScreenState extends State<MoreScreen> {
                         ),
                       ),
                     ),
-                    _buildDivider(),
+                    _buildDivider(dividerColor),
                     _buildMenuItem(
                       icon: Icons.description_outlined,
-                      iconColor: const Color(0xFF7C3AED),
+                      iconColor: isDark
+                          ? const Color(0xFFA78BFA)
+                          : AppColors.accentPurple,
                       title: 'Notes',
                       onTap: () => Navigator.push(
                         context,
                         MaterialPageRoute(builder: (_) => const NotesScreen()),
                       ),
                     ),
-                    _buildDivider(),
+                    _buildDivider(dividerColor),
                     _buildMenuItem(
                       icon: Icons.quiz_outlined,
-                      iconColor: const Color(0xFFDC2626),
+                      iconColor: isDark
+                          ? const Color(0xFFF87171)
+                          : AppColors.danger,
                       title: 'Exams',
                       onTap: () => Navigator.push(
                         context,
                         MaterialPageRoute(builder: (_) => const ExamsScreen()),
                       ),
                     ),
-                    _buildDivider(),
+                    _buildDivider(dividerColor),
                     _buildMenuItem(
                       icon: Icons.bar_chart_rounded,
-                      iconColor: const Color(0xFF0D9488),
+                      iconColor: isDark
+                          ? AppColors.accentTealLight
+                          : AppColors.accentTeal,
                       title: 'Progress & Analytics',
                       onTap: () => Navigator.push(
                         context,
@@ -223,10 +238,12 @@ class _MoreScreenState extends State<MoreScreen> {
                         ),
                       ),
                     ),
-                    _buildDivider(),
+                    _buildDivider(dividerColor),
                     _buildMenuItem(
                       icon: Icons.notifications_none_rounded,
-                      iconColor: const Color(0xFFD97706),
+                      iconColor: isDark
+                          ? const Color(0xFFFBBF24)
+                          : AppColors.warning,
                       title: 'Notifications',
                       onTap: () => Navigator.push(
                         context,
@@ -239,27 +256,29 @@ class _MoreScreenState extends State<MoreScreen> {
                 ),
               ),
               const SizedBox(height: 22),
-              const Text(
+              Text(
                 'Preferences',
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.bold,
-                  color: _textSecondary,
+                  color: textSecondary,
                 ),
               ),
               const SizedBox(height: 10),
               Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: surfaceColor,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: _borderLight),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.02),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+                  border: Border.all(color: borderColor),
+                  boxShadow: isDark
+                      ? null
+                      : [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.02),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                 ),
                 child: Column(
                   children: [
@@ -270,37 +289,48 @@ class _MoreScreenState extends State<MoreScreen> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(
-                            Icons.dark_mode_outlined,
-                            color: Color(0xFF475569),
+                          Icon(
+                            isDark
+                                ? Icons.dark_mode_rounded
+                                : Icons.dark_mode_outlined,
+                            color: isDark
+                                ? AppColors.primaryLight
+                                : const Color(0xFF475569),
                             size: 21,
                           ),
                           const SizedBox(width: 14),
-                          const Expanded(
+                          Expanded(
                             child: Text(
                               'Dark Mode',
                               style: TextStyle(
                                 fontSize: 15.5,
                                 fontWeight: FontWeight.bold,
-                                color: _textPrimary,
+                                color: textPrimary,
                               ),
                             ),
                           ),
-                          Switch(
-                            value: _darkMode,
-                            onChanged: (val) => setState(() => _darkMode = val),
-                            activeThumbColor: Colors.white,
-                            activeTrackColor: _primaryIndigo,
-                            inactiveThumbColor: Colors.white,
-                            inactiveTrackColor: const Color(0xFFE2E8F0),
+                          ValueListenableBuilder<ThemeMode>(
+                            valueListenable: ThemeController.instance,
+                            builder: (context, mode, _) {
+                              return Switch(
+                                value: mode == ThemeMode.dark,
+                                onChanged: ThemeController.instance.setDarkMode,
+                                activeThumbColor: Colors.white,
+                                activeTrackColor: context.primaryColor,
+                                inactiveThumbColor: Colors.white,
+                                inactiveTrackColor: AppColors.border,
+                              );
+                            },
                           ),
                         ],
                       ),
                     ),
-                    _buildDivider(),
+                    _buildDivider(dividerColor),
                     _buildMenuItem(
                       icon: Icons.settings_outlined,
-                      iconColor: const Color(0xFF475569),
+                      iconColor: isDark
+                          ? AppColors.darkTextSecondary
+                          : const Color(0xFF475569),
                       title: 'Settings & Local Backup',
                       onTap: () => Navigator.push(
                         context,
@@ -316,7 +346,10 @@ class _MoreScreenState extends State<MoreScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: _buildBottomNavBar(),
+      bottomNavigationBar: AppBottomNav(
+        currentIndex: 4,
+        onTap: _onNavTap,
+      ),
     );
   }
 
@@ -338,16 +371,16 @@ class _MoreScreenState extends State<MoreScreen> {
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15.5,
                   fontWeight: FontWeight.bold,
-                  color: _textPrimary,
+                  color: context.textPrimary,
                 ),
               ),
             ),
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
-              color: _textSecondary,
+              color: context.textSecondary,
               size: 19,
             ),
           ],
@@ -356,78 +389,12 @@ class _MoreScreenState extends State<MoreScreen> {
     );
   }
 
-  Widget _buildDivider() {
-    return const Divider(
+  Widget _buildDivider(Color color) {
+    return Divider(
       height: 1,
       thickness: 1,
-      color: Color(0xFFF1F5F9),
+      color: color,
       indent: 50,
-    );
-  }
-
-  Widget _buildBottomNavBar() {
-    const items = [
-      (icon: Icons.home_outlined, label: 'Home'),
-      (icon: Icons.view_week_outlined, label: 'Timetable'),
-      (icon: Icons.check_circle_outline_rounded, label: 'Tasks'),
-      (icon: Icons.calendar_today_outlined, label: 'Calendar'),
-      (icon: Icons.menu_rounded, label: 'More'),
-    ];
-
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: _borderLight)),
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: List.generate(items.length, (i) {
-            final selected = i == 4;
-            final item = items[i];
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _onNavTap(i),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? const Color(0xFFE0DCFF)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Icon(
-                      item.icon,
-                      size: 20,
-                      color: selected
-                          ? const Color(0xFF1E1B4B)
-                          : _textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    item.label,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight:
-                          selected ? FontWeight.bold : FontWeight.w500,
-                      color: selected ? _primaryIndigo : _textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
-        ),
-      ),
     );
   }
 }
