@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'home_screen.dart';
+import '../dashboard/home_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
   final int initialPage;

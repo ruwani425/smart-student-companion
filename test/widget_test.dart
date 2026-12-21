@@ -26,8 +26,8 @@ import 'package:smart_student_companion/features/timetable/add_lecture_screen.da
 import 'package:smart_student_companion/features/timetable/lecture_details_screen.dart';
 import 'package:smart_student_companion/features/timetable/timetable_screen.dart';
 import 'package:smart_student_companion/main.dart';
-import 'package:smart_student_companion/screens/onboarding_screen.dart';
-import 'package:smart_student_companion/screens/splash_screen.dart';
+import 'package:smart_student_companion/features/onboarding/onboarding_screen.dart';
+import 'package:smart_student_companion/features/splash/splash_screen.dart';
 
 void main() {
   testWidgets('Splash screen renders brand and navigates to onboarding', (

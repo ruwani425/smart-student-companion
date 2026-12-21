@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'onboarding_screen.dart';
+import '../onboarding/onboarding_screen.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
