@@ -6,6 +6,8 @@ class StudentProfile {
   final String academicYear;
   final String studentId;
   final int dailyStudyGoalHours;
+  final String? avatarPath;
+  final String? avatarBase64;
 
   const StudentProfile({
     this.name = 'Alex Rivera',
@@ -15,6 +17,8 @@ class StudentProfile {
     this.academicYear = 'Year 3',
     this.studentId = 'PIT-2024-0842',
     this.dailyStudyGoalHours = 4,
+    this.avatarPath,
+    this.avatarBase64,
   });
 
   StudentProfile copyWith({
@@ -25,6 +29,9 @@ class StudentProfile {
     String? academicYear,
     String? studentId,
     int? dailyStudyGoalHours,
+    String? avatarPath,
+    String? avatarBase64,
+    bool clearAvatar = false,
   }) {
     return StudentProfile(
       name: name ?? this.name,
@@ -34,6 +41,8 @@ class StudentProfile {
       academicYear: academicYear ?? this.academicYear,
       studentId: studentId ?? this.studentId,
       dailyStudyGoalHours: dailyStudyGoalHours ?? this.dailyStudyGoalHours,
+      avatarPath: clearAvatar ? null : (avatarPath ?? this.avatarPath),
+      avatarBase64: clearAvatar ? null : (avatarBase64 ?? this.avatarBase64),
     );
   }
 
@@ -45,6 +54,8 @@ class StudentProfile {
         'academicYear': academicYear,
         'studentId': studentId,
         'dailyStudyGoalHours': dailyStudyGoalHours,
+        'avatarPath': avatarPath,
+        'avatarBase64': avatarBase64,
       };
 
   factory StudentProfile.fromJson(Map<String, dynamic> json) => StudentProfile(
@@ -56,5 +67,7 @@ class StudentProfile {
         academicYear: (json['academicYear'] as String?) ?? 'Year 3',
         studentId: (json['studentId'] as String?) ?? 'PIT-2024-0842',
         dailyStudyGoalHours: (json['dailyStudyGoalHours'] as int?) ?? 4,
+        avatarPath: json['avatarPath'] as String?,
+        avatarBase64: json['avatarBase64'] as String?,
       );
 }

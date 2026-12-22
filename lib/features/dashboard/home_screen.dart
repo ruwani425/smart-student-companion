@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_bottom_nav.dart';
+import '../../core/widgets/profile_avatar.dart';
 import '../../models/assignment.dart';
 import '../../models/lecture.dart';
 import '../../services/local_storage_service.dart';
@@ -225,16 +226,10 @@ class _HomeScreenState extends State<HomeScreen> {
               color: context.surfaceColor,
               border: Border.all(color: context.borderColor, width: 1.5),
             ),
-            child: ClipOval(
-              child: Image.network(
-                'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=256&auto=format&fit=crop',
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Icon(
-                  Icons.person_rounded,
-                  color: context.primaryColor,
-                  size: 24,
-                ),
-              ),
+            child: ProfileAvatar(
+              profile: storage.profile,
+              size: 46,
+              fallbackBgColor: context.surfaceColor,
             ),
           ),
         ),

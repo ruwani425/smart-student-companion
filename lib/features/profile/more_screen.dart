@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../core/widgets/app_bottom_nav.dart';
+import '../../core/widgets/profile_avatar.dart';
 import '../../services/local_storage_service.dart';
 import '../assignments/assignments_screen.dart';
 import '../calendar/calendar_screen.dart';
@@ -117,25 +118,12 @@ class _MoreScreenState extends State<MoreScreen> {
                       ),
                       child: Row(
                         children: [
-                          ClipOval(
-                            child: SizedBox(
-                              width: 54,
-                              height: 54,
-                              child: Image.network(
-                                'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=256&auto=format&fit=crop',
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => Container(
-                                  color: isDark
-                                      ? AppColors.darkDivider
-                                      : AppColors.primarySurface,
-                                  child: Icon(
-                                    Icons.person_rounded,
-                                    color: context.primaryColor,
-                                    size: 28,
-                                  ),
-                                ),
-                              ),
-                            ),
+                          ProfileAvatar(
+                            profile: profile,
+                            size: 54,
+                            fallbackBgColor: isDark
+                                ? AppColors.darkDivider
+                                : AppColors.primarySurface,
                           ),
                           const SizedBox(width: 16),
                           Expanded(

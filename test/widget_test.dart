@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smart_student_companion/core/theme/app_colors.dart';
 import 'package:smart_student_companion/core/theme/theme_controller.dart';
 import 'package:smart_student_companion/services/local_storage_service.dart';
+import 'package:smart_student_companion/services/notification_service.dart';
 import 'package:smart_student_companion/features/assignments/add_assignment_screen.dart';
 import 'package:smart_student_companion/features/assignments/assignment_details_screen.dart';
 import 'package:smart_student_companion/features/assignments/assignments_empty_screen.dart';
@@ -491,5 +492,51 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     storage.restoreDefaultsInMemory();
     ThemeController.instance.setDarkMode(false, persist: false);
+  });
+
+  testWidgets('Scheduling reminder updates notifications list', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    LocalStorageService.instance.restoreDefaultsInMemory();
+
+    await NotificationService.instance.scheduleReminder(
+      title: 'Revise Dynamic Programming',
+      courseCode: 'CS 202',
+      date: '12/24/2026',
+      time: '09:00 AM',
+      priorityAlarm: true,
+    );
+
+    await tester.pumpWidget(const MaterialApp(home: NotificationsScreen()));
+    expect(find.text('Revise Dynamic Programming'), findsOneWidget);
+
+    LocalStorageService.instance.restoreDefaultsInMemory();
+  });
+
+  testWidgets('Saved profile photo persists offline across restarts', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = LocalStorageService.instance;
+    storage.restoreDefaultsInMemory();
+    await storage.initialize();
+
+    const tinyPngBase64 =
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+    await storage.updateProfile(
+      storage.profile.copyWith(avatarBase64: tinyPngBase64),
+    );
+
+    storage.restoreDefaultsInMemory();
+    await storage.initialize();
+    expect(storage.profile.avatarBase64, tinyPngBase64);
+
+    await tester.pumpWidget(const MaterialApp(home: StudentProfileScreen()));
+    final image = tester.widget<Image>(find.byType(Image).first);
+    expect(image.image, isA<MemoryImage>());
+
+    SharedPreferences.setMockInitialValues({});
+    storage.restoreDefaultsInMemory();
   });
 }

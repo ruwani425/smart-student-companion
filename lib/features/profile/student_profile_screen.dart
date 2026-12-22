@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/circular_icon_button.dart';
+import '../../core/widgets/profile_avatar.dart';
 import '../../services/local_storage_service.dart';
 import 'edit_profile_screen.dart';
 
@@ -82,27 +83,12 @@ class StudentProfileScreen extends StatelessWidget {
                               width: 2.5,
                             ),
                           ),
-                          child: ClipOval(
-                            child: SizedBox(
-                              width: 92,
-                              height: 92,
-                              child: Image.network(
-                                'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=256&auto=format&fit=crop',
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => Container(
-                                  color: isDark
-                                      ? AppColors.primaryLight.withValues(
-                                          alpha: 0.22,
-                                        )
-                                      : AppColors.primarySoft,
-                                  child: Icon(
-                                    Icons.person_rounded,
-                                    size: 44,
-                                    color: context.primaryColor,
-                                  ),
-                                ),
-                              ),
-                            ),
+                          child: ProfileAvatar(
+                            profile: profile,
+                            size: 92,
+                            fallbackBgColor: isDark
+                                ? AppColors.primaryLight.withValues(alpha: 0.22)
+                                : AppColors.primarySoft,
                           ),
                         ),
                         const SizedBox(height: 16),

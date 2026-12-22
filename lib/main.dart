@@ -4,10 +4,12 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
 import 'features/splash/splash_screen.dart';
 import 'services/local_storage_service.dart';
+import 'services/notification_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await LocalStorageService.instance.initialize();
+  await NotificationService.instance.initialize();
   runApp(const SmartStudentCompanionApp());
 }
 

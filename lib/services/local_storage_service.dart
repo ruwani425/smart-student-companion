@@ -440,6 +440,9 @@ class LocalStorageService extends ChangeNotifier {
     lectureAlertsEnabled = enabled;
     NotificationService.instance.lectureAlertsEnabled = enabled;
     notifyListeners();
+    if (enabled) {
+      await NotificationService.instance.requestPermissionIfNeeded();
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_prefLectureAlerts, enabled);
@@ -450,6 +453,9 @@ class LocalStorageService extends ChangeNotifier {
     deadlineRemindersEnabled = enabled;
     NotificationService.instance.deadlineRemindersEnabled = enabled;
     notifyListeners();
+    if (enabled) {
+      await NotificationService.instance.requestPermissionIfNeeded();
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_prefDeadlineReminders, enabled);

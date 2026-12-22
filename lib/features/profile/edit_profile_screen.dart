@@ -1,8 +1,12 @@
+import 'package:flutter/foundation.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/circular_icon_button.dart';
+import '../../core/widgets/profile_avatar.dart';
 import '../../services/local_storage_service.dart';
+import '../../services/profile_image_service.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -52,6 +56,75 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _studentIdController.dispose();
     _studyGoalController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickPhoto(ImageSource source) async {
+    try {
+      final updated = await ProfileImageService.instance
+          .pickAndSaveProfilePhoto(source: source);
+      if (!mounted) return;
+      if (updated != null) {
+        setState(() {});
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Profile photo saved locally on device'),
+          ),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to open device image picker'),
+        ),
+      );
+    }
+  }
+
+  void _showPhotoSourceSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: context.surfaceColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: Icon(
+                Icons.photo_library_outlined,
+                color: context.primaryColor,
+              ),
+              title: Text(
+                'Choose from Device Gallery',
+                style: TextStyle(color: context.textPrimary),
+              ),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _pickPhoto(ImageSource.gallery);
+              },
+            ),
+            if (!kIsWeb)
+              ListTile(
+                leading: Icon(
+                  Icons.camera_alt_outlined,
+                  color: context.primaryColor,
+                ),
+                title: Text(
+                  'Take Photo with Camera',
+                  style: TextStyle(color: context.textPrimary),
+                ),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _pickPhoto(ImageSource.camera);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _saveChanges() async {
@@ -123,57 +196,50 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     Center(
                       child: Stack(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(3),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: isDark
-                                    ? AppColors.primaryLight
-                                    : const Color(0xFFA5B4FC),
-                                width: 2,
-                              ),
-                            ),
-                            child: ClipOval(
-                              child: SizedBox(
-                                width: 92,
-                                height: 92,
-                                child: Image.network(
-                                  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=256&auto=format&fit=crop',
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) => Container(
-                                    color: isDark
-                                        ? AppColors.primaryLight.withValues(
-                                            alpha: 0.22,
-                                          )
-                                        : const Color(0xFFEFEBFF),
-                                    child: Icon(
-                                      Icons.person_rounded,
-                                      size: 44,
-                                      color: context.primaryColor,
-                                    ),
-                                  ),
+                          GestureDetector(
+                            onTap: _showPhotoSourceSheet,
+                            child: Container(
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: isDark
+                                      ? AppColors.primaryLight
+                                      : const Color(0xFFA5B4FC),
+                                  width: 2,
                                 ),
+                              ),
+                              child: ProfileAvatar(
+                                profile: LocalStorageService.instance.profile,
+                                size: 92,
+                                fallbackBgColor: isDark
+                                    ? AppColors.primaryLight.withValues(
+                                        alpha: 0.22,
+                                      )
+                                    : const Color(0xFFEFEBFF),
                               ),
                             ),
                           ),
                           Positioned(
                             bottom: 0,
                             right: 0,
-                            child: Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: _accentIndigo,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: context.surfaceColor,
-                                  width: 2,
+                            child: GestureDetector(
+                              onTap: _showPhotoSourceSheet,
+                              child: Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: _accentIndigo,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: context.surfaceColor,
+                                    width: 2,
+                                  ),
                                 ),
-                              ),
-                              child: const Icon(
-                                Icons.camera_alt_outlined,
-                                size: 16,
-                                color: Colors.white,
+                                child: const Icon(
+                                  Icons.camera_alt_outlined,
+                                  size: 16,
+                                  color: Colors.white,
+                                ),
                               ),
                             ),
                           ),
@@ -183,13 +249,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     const SizedBox(height: 12),
                     Center(
                       child: GestureDetector(
-                        onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Device gallery picker opened'),
-                            ),
-                          );
-                        },
+                        onTap: () => _pickPhoto(ImageSource.gallery),
                         child: Text(
                           'Choose from device gallery',
                           style: TextStyle(
