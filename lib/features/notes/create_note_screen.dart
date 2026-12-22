@@ -1,9 +1,11 @@
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/circular_icon_button.dart';
 import '../../models/note.dart';
 import '../../services/local_storage_service.dart';
+import '../../services/note_ocr_service.dart';
 
 class CreateNoteScreen extends StatefulWidget {
   final Note? existingNote;
@@ -18,6 +20,7 @@ class _CreateNoteScreenState extends State<CreateNoteScreen> {
   late final TextEditingController _titleController;
   late final TextEditingController _contentController;
   late bool _isPinned;
+  bool _isScanning = false;
 
   @override
   void initState() {
@@ -33,6 +36,92 @@ class _CreateNoteScreenState extends State<CreateNoteScreen> {
     _titleController.dispose();
     _contentController.dispose();
     super.dispose();
+  }
+
+  Future<void> _scanWithSource(ImageSource source) async {
+    setState(() => _isScanning = true);
+    try {
+      final extracted = await NoteOcrService.instance.scanTextFromImage(
+        source: source,
+      );
+      if (!mounted) return;
+      if (extracted == null) return;
+      if (extracted.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No readable text detected in photo')),
+        );
+        return;
+      }
+      final current = _contentController.text.trim();
+      _contentController.text =
+          current.isEmpty ? extracted : '$current\n\n$extracted';
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Text scanned with ML Kit OCR')),
+      );
+    } on UnsupportedError catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e.message ?? 'Note scanner is supported on Android/iOS mobile.',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to scan text from image')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isScanning = false);
+      }
+    }
+  }
+
+  void _showScannerSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: context.surfaceColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: Icon(
+                Icons.camera_alt_outlined,
+                color: context.primaryColor,
+              ),
+              title: Text(
+                'Scan with Camera (ML Kit)',
+                style: TextStyle(color: context.textPrimary),
+              ),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _scanWithSource(ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: Icon(
+                Icons.photo_library_outlined,
+                color: context.primaryColor,
+              ),
+              title: Text(
+                'Scan from Gallery Photo',
+                style: TextStyle(color: context.textPrimary),
+              ),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _scanWithSource(ImageSource.gallery);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _saveNote() async {
@@ -225,13 +314,65 @@ class _CreateNoteScreenState extends State<CreateNoteScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    Text(
-                      'Content',
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.bold,
-                        color: context.textPrimary,
-                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Content',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.bold,
+                            color: context.textPrimary,
+                          ),
+                        ),
+                        InkWell(
+                          onTap: _isScanning ? null : _showScannerSheet,
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? AppColors.primaryLight.withValues(alpha: 0.2)
+                                  : AppColors.primarySoft,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (_isScanning)
+                                  SizedBox(
+                                    width: 13,
+                                    height: 13,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: context.primaryColor,
+                                    ),
+                                  )
+                                else
+                                  Icon(
+                                    Icons.document_scanner_outlined,
+                                    size: 15,
+                                    color: context.primaryColor,
+                                  ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  _isScanning ? 'Scanning...' : 'Scan Text',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: isDark
+                                        ? AppColors.primaryLight
+                                        : AppColors.primaryDark,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 8),
                     TextField(

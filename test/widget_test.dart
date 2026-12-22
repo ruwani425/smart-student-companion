@@ -6,6 +6,7 @@ import 'package:smart_student_companion/core/theme/app_colors.dart';
 import 'package:smart_student_companion/core/theme/theme_controller.dart';
 import 'package:smart_student_companion/services/local_storage_service.dart';
 import 'package:smart_student_companion/services/notification_service.dart';
+import 'package:smart_student_companion/services/study_ml_service.dart';
 import 'package:smart_student_companion/features/assignments/add_assignment_screen.dart';
 import 'package:smart_student_companion/features/assignments/assignment_details_screen.dart';
 import 'package:smart_student_companion/features/assignments/assignments_empty_screen.dart';
@@ -538,5 +539,54 @@ void main() {
 
     SharedPreferences.setMockInitialValues({});
     storage.restoreDefaultsInMemory();
+  });
+
+  testWidgets('On-device ML service predicts higher readiness for well-prepared state', (
+    WidgetTester tester,
+  ) async {
+    final ml = StudyMlService.instance;
+    final lowProb = ml.predictReadinessProbability(
+      studyHoursPerDay: 1.0,
+      attendanceAndEngagementPct: 45.0,
+      sleepHours: 5.5,
+      examDifficultyLevel: 2.0,
+    );
+    final highProb = ml.predictReadinessProbability(
+      studyHoursPerDay: 6.5,
+      attendanceAndEngagementPct: 92.0,
+      sleepHours: 7.5,
+      examDifficultyLevel: 1.0,
+    );
+    expect(highProb, greaterThan(lowProb));
+    expect(highProb, greaterThan(0.8));
+
+    final lowScore = ml.predictExamScore(
+      studyHoursPerDay: 1.0,
+      attendanceAndEngagementPct: 45.0,
+    );
+    final highScore = ml.predictExamScore(
+      studyHoursPerDay: 6.5,
+      attendanceAndEngagementPct: 92.0,
+    );
+    expect(highScore, greaterThan(lowScore));
+
+    await tester.pumpWidget(const MaterialApp(home: AnalyticsScreen()));
+    expect(find.text('On-Device ML Exam Forecast'), findsOneWidget);
+
+    await tester.pumpWidget(const MaterialApp(home: StudyPlannerMainScreen()));
+    expect(find.textContaining('ML Recommendation'), findsOneWidget);
+  });
+
+  testWidgets('Create note screen exposes ML Kit Scan Text action', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: CreateNoteScreen()));
+
+    expect(find.text('Scan Text'), findsOneWidget);
+    await tester.tap(find.text('Scan Text'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Scan with Camera (ML Kit)'), findsOneWidget);
+    expect(find.text('Scan from Gallery Photo'), findsOneWidget);
   });
 }
