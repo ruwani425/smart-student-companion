@@ -1,7 +1,11 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_bottom_nav.dart';
+import '../../models/assignment.dart';
+import '../../models/lecture.dart';
+import '../../services/local_storage_service.dart';
 import '../assignments/add_assignment_screen.dart';
 import '../assignments/assignment_details_screen.dart';
 import '../assignments/assignments_screen.dart';
@@ -25,7 +29,6 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
-  bool _assignmentDone = false;
 
   void _onNavTap(int index) {
     if (index == _currentIndex) return;
@@ -65,87 +68,148 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final storage = LocalStorageService.instance;
     final isDark = context.isDark;
-    return Scaffold(
-      backgroundColor: context.bgColor,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHeader(),
-              const SizedBox(height: 20),
-              _buildQuickActions(),
-              const SizedBox(height: 24),
-              _buildSectionHeader(
-                title: 'Academic Overview',
-                trailingText: 'Fall Semester',
-                trailingColor: context.textSecondary,
-              ),
-              const SizedBox(height: 12),
-              _buildOverviewGrid(),
-              const SizedBox(height: 24),
-              _buildSectionHeader(
-                title: "Today's Lectures",
-                trailingText: 'View All',
-                trailingColor: context.primaryColor,
-                onTrailingTap: () => _onNavTap(1),
-              ),
-              const SizedBox(height: 12),
-              _buildLectureTile(
-                iconBg: isDark
-                    ? const Color(0xFF232B42)
-                    : AppColors.primarySurface,
-                leading: Icon(
-                  Icons.code_rounded,
-                  color: context.primaryColor,
-                  size: 20,
-                ),
-                title: 'Data Structures',
-                subtitle: '10:00 – 11:30 AM • Eng. Hall 304',
-                badgeText: 'In 15m',
-              ),
-              const SizedBox(height: 10),
-              _buildLectureTile(
-                iconBg: isDark
-                    ? const Color(0xFF2B2342)
-                    : const Color(0xFFF5E8FF),
-                leading: Text(
-                  'Σ',
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
-                    color: isDark
-                        ? const Color(0xFFC084FC)
-                        : const Color(0xFF7E22CE),
+
+    return ListenableBuilder(
+      listenable: storage,
+      builder: (context, _) {
+        final todayLectures = storage.lectures
+            .where((l) => l.dayOfWeek == 'Friday')
+            .take(2)
+            .toList();
+        final Assignment? featuredAssignment = storage.assignments.isEmpty
+            ? null
+            : storage.assignments.firstWhere(
+                (a) => a.id == 'a2',
+                orElse: () => storage.assignments.first,
+              );
+
+        return Scaffold(
+          backgroundColor: context.bgColor,
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeader(storage),
+                  const SizedBox(height: 20),
+                  _buildQuickActions(),
+                  const SizedBox(height: 24),
+                  _buildSectionHeader(
+                    title: 'Academic Overview',
+                    trailingText: 'Fall Semester',
+                    trailingColor: context.textSecondary,
                   ),
-                ),
-                title: 'Linear Algebra',
-                subtitle: '01:30 – 03:00 PM • Science 112',
-                showChevron: true,
+                  const SizedBox(height: 12),
+                  _buildOverviewGrid(storage),
+                  const SizedBox(height: 24),
+                  _buildSectionHeader(
+                    title: "Today's Lectures",
+                    trailingText: 'View All',
+                    trailingColor: context.primaryColor,
+                    onTrailingTap: () => _onNavTap(1),
+                  ),
+                  const SizedBox(height: 12),
+                  if (todayLectures.isEmpty)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: context.surfaceColor,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: context.borderColor),
+                      ),
+                      child: Text(
+                        'No lectures scheduled today.',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          color: context.textSecondary,
+                        ),
+                      ),
+                    )
+                  else
+                    ...List.generate(todayLectures.length, (i) {
+                      final lecture = todayLectures[i];
+                      final isFirst = i == 0;
+                      return Padding(
+                        padding: EdgeInsets.only(
+                          bottom: i < todayLectures.length - 1 ? 10 : 0,
+                        ),
+                        child: _buildLectureTile(
+                          lecture: lecture,
+                          iconBg: isFirst
+                              ? (isDark
+                                    ? const Color(0xFF232B42)
+                                    : AppColors.primarySurface)
+                              : (isDark
+                                    ? const Color(0xFF2B2342)
+                                    : const Color(0xFFF5E8FF)),
+                          leading: isFirst
+                              ? Icon(
+                                  Icons.code_rounded,
+                                  color: context.primaryColor,
+                                  size: 20,
+                                )
+                              : Text(
+                                  'Σ',
+                                  style: TextStyle(
+                                    fontSize: 19,
+                                    fontWeight: FontWeight.bold,
+                                    color: isDark
+                                        ? const Color(0xFFC084FC)
+                                        : const Color(0xFF7E22CE),
+                                  ),
+                                ),
+                          badgeText: isFirst ? 'In 15m' : null,
+                          showChevron: !isFirst,
+                        ),
+                      );
+                    }),
+                  const SizedBox(height: 24),
+                  _buildSectionHeader(
+                    title: 'Upcoming Assignments',
+                    trailingText: 'View All',
+                    trailingColor: context.primaryColor,
+                    onTrailingTap: () => _onNavTap(2),
+                  ),
+                  const SizedBox(height: 12),
+                  if (featuredAssignment == null)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: context.surfaceColor,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: context.borderColor),
+                      ),
+                      child: Text(
+                        'All caught up! No upcoming assignments.',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          color: context.textSecondary,
+                        ),
+                      ),
+                    )
+                  else
+                    _buildUpcomingAssignmentCard(storage, featuredAssignment),
+                ],
               ),
-              const SizedBox(height: 24),
-              _buildSectionHeader(
-                title: 'Upcoming Assignments',
-                trailingText: 'View All',
-                trailingColor: context.primaryColor,
-                onTrailingTap: () => _onNavTap(2),
-              ),
-              const SizedBox(height: 12),
-              _buildUpcomingAssignmentCard(),
-            ],
+            ),
           ),
-        ),
-      ),
-      bottomNavigationBar: AppBottomNav(
-        currentIndex: _currentIndex,
-        onTap: _onNavTap,
-      ),
+          bottomNavigationBar: AppBottomNav(
+            currentIndex: _currentIndex,
+            onTap: _onNavTap,
+          ),
+        );
+      },
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(LocalStorageService storage) {
+    final firstName = storage.profile.name.split(' ').first;
+    final hasUnread = storage.unreadRemindersCount > 0;
     return Row(
       children: [
         GestureDetector(
@@ -189,7 +253,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 2),
               Text(
-                'Good Morning, Alex!',
+                'Good Morning, $firstName!',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -220,18 +284,19 @@ class _HomeScreenState extends State<HomeScreen> {
                   color: context.textPrimary,
                   size: 22,
                 ),
-                Positioned(
-                  top: 10,
-                  right: 11,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFEF4444),
-                      shape: BoxShape.circle,
+                if (hasUnread)
+                  Positioned(
+                    top: 10,
+                    right: 11,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFEF4444),
+                        shape: BoxShape.circle,
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
@@ -394,8 +459,9 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildOverviewGrid() {
+  Widget _buildOverviewGrid(LocalStorageService storage) {
     final isDark = context.isDark;
+    final studiedHours = storage.totalStudiedHoursThisWeek.round();
     return Column(
       children: [
         Row(
@@ -405,7 +471,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 title: 'Subjects',
                 icon: Icons.menu_book_outlined,
                 iconColor: context.primaryColor,
-                value: '4',
+                value: '${storage.subjectCount}',
                 subtitle: 'Enrolled courses',
                 onTap: () => _onNavTap(1),
               ),
@@ -416,7 +482,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 title: 'Assignments',
                 icon: Icons.assignment_late_outlined,
                 iconColor: isDark ? const Color(0xFFFBBF24) : AppColors.warning,
-                value: '3',
+                value: '${storage.pendingAssignmentsCount}',
                 subtitle: 'Pending tasks',
                 onTap: () => _onNavTap(2),
               ),
@@ -433,7 +499,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 iconColor: isDark
                     ? const Color(0xFFA78BFA)
                     : AppColors.accentPurple,
-                value: '2',
+                value: '${storage.exams.length}',
                 subtitle: 'Upcoming',
                 onTap: () => Navigator.push(
                   context,
@@ -449,7 +515,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 iconColor: isDark
                     ? AppColors.accentTealLight
                     : AppColors.accentTeal,
-                value: '5 hrs',
+                value: '$studiedHours hrs',
                 subtitle: 'Studied this week',
                 onTap: () => Navigator.push(
                   context,
@@ -531,18 +597,23 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildLectureTile({
+    required Lecture lecture,
     required Color iconBg,
     required Widget leading,
-    required String title,
-    required String subtitle,
     String? badgeText,
     bool showChevron = false,
   }) {
     final isDark = context.isDark;
+    final formattedTime = lecture.id == 'l1'
+        ? '10:00 – 11:30 AM'
+        : (lecture.id == 'l2' ? '01:30 – 03:00 PM' : lecture.timeRange);
+
     return GestureDetector(
       onTap: () => Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const LectureDetailsScreen()),
+        MaterialPageRoute(
+          builder: (_) => LectureDetailsScreen(lectureId: lecture.id),
+        ),
       ),
       child: Container(
         padding: const EdgeInsets.all(14),
@@ -577,7 +648,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    title,
+                    lecture.title,
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
@@ -586,7 +657,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    subtitle,
+                    '$formattedTime • ${lecture.location}',
                     style: TextStyle(
                       fontSize: 12.5,
                       color: context.textSecondary,
@@ -628,17 +699,26 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildUpcomingAssignmentCard() {
+  Widget _buildUpcomingAssignmentCard(
+    LocalStorageService storage,
+    Assignment assignment,
+  ) {
     final isDark = context.isDark;
+    final done = assignment.isCompleted;
+    final dueLabel = assignment.id == 'a2'
+        ? 'Due Tomorrow, 11:59 PM'
+        : 'Due ${assignment.dueDate}';
+
     return GestureDetector(
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => const AssignmentDetailsScreen(
-            courseCode: 'CS 301',
-            title: 'Operating Systems Lab 3',
-            dueDateText: 'Due Tomorrow, 11:59 PM',
-            priority: 'High Priority',
+          builder: (_) => AssignmentDetailsScreen(
+            assignmentId: assignment.id,
+            courseCode: assignment.courseCode,
+            title: assignment.title,
+            dueDateText: dueLabel,
+            priority: '${assignment.priority} Priority',
           ),
         ),
       ),
@@ -662,28 +742,25 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             GestureDetector(
               onTap: () {
-                setState(() {
-                  _assignmentDone = !_assignmentDone;
-                });
+                HapticFeedback.lightImpact();
+                storage.toggleAssignmentCompletion(assignment.id);
               },
               child: Container(
                 width: 22,
                 height: 22,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: _assignmentDone
-                      ? context.primaryColor
-                      : Colors.transparent,
+                  color: done ? context.primaryColor : Colors.transparent,
                   border: Border.all(
-                    color: _assignmentDone
+                    color: done
                         ? context.primaryColor
                         : (isDark
-                            ? const Color(0xFF475569)
-                            : AppColors.textMuted),
+                              ? const Color(0xFF475569)
+                              : AppColors.textMuted),
                     width: 1.8,
                   ),
                 ),
-                child: _assignmentDone
+                child: done
                     ? Icon(
                         Icons.check,
                         size: 14,
@@ -700,21 +777,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Operating Systems Lab 3',
+                    assignment.title,
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
-                      color: _assignmentDone
-                          ? context.textSecondary
-                          : context.textPrimary,
-                      decoration: _assignmentDone
-                          ? TextDecoration.lineThrough
-                          : null,
+                      color: done ? context.textSecondary : context.textPrimary,
+                      decoration: done ? TextDecoration.lineThrough : null,
                     ),
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    'CS 301 • Due Tomorrow, 11:59 PM',
+                    '${assignment.courseCode} • $dueLabel',
                     style: TextStyle(
                       fontSize: 12.5,
                       color: context.textSecondary,
@@ -731,9 +804,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     : AppColors.warningSoft,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: const Text(
-                'High',
-                style: TextStyle(
+              child: Text(
+                assignment.priority,
+                style: const TextStyle(
                   color: Color(0xFF6B4412),
                   fontSize: 12,
                   fontWeight: FontWeight.bold,

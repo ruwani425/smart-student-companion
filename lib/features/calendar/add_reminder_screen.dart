@@ -1,5 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/circular_icon_button.dart';
+import '../../services/notification_service.dart';
+
 class AddReminderScreen extends StatefulWidget {
   const AddReminderScreen({super.key});
 
@@ -8,12 +12,6 @@ class AddReminderScreen extends StatefulWidget {
 }
 
 class _AddReminderScreenState extends State<AddReminderScreen> {
-  static const Color _bgLight = Color(0xFFF8FAFC);
-  static const Color _borderLight = Color(0xFFE2E8F0);
-  static const Color _textPrimary = Color(0xFF0F172A);
-  static const Color _textSecondary = Color(0xFF64748B);
-  static const Color _primaryIndigo = Color(0xFF4F46E5);
-
   static const _courses = [
     'CS 202 — Data Structures & Algorithms',
     'MATH 204 — Linear Algebra',
@@ -54,7 +52,28 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
     super.dispose();
   }
 
-  void _saveReminder() {
+  Future<void> _saveReminder() async {
+    final title = _titleController.text.trim();
+    if (title.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a reminder title')),
+      );
+      return;
+    }
+
+    final courseCode = _selectedCourse.split('—').first.trim();
+    await NotificationService.instance.scheduleReminder(
+      title: title,
+      courseCode: courseCode,
+      date: _dateController.text.trim(),
+      time: _timeController.text.trim(),
+      repeatOption: _selectedRepeat,
+      priorityAlarm: _priorityAlarm,
+      earlyPreAlert: _earlyPreAlert,
+      notes: _noteController.text.trim(),
+    );
+
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Reminder saved locally')),
     );
@@ -63,40 +82,27 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
     return Scaffold(
-      backgroundColor: _bgLight,
+      backgroundColor: context.bgColor,
       appBar: AppBar(
-        backgroundColor: _bgLight,
+        backgroundColor: context.bgColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         leadingWidth: 64,
         leading: Padding(
           padding: const EdgeInsets.only(left: 16),
           child: Center(
-            child: InkWell(
-              onTap: () => Navigator.pop(context),
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: _borderLight),
-                ),
-                child: const Icon(
-                  Icons.close_rounded,
-                  color: _textPrimary,
-                  size: 20,
-                ),
-              ),
+            child: CircularIconButton(
+              icon: Icons.close_rounded,
+              onPressed: () => Navigator.pop(context),
             ),
           ),
         ),
-        title: const Text(
+        title: Text(
           'Add Reminder',
           style: TextStyle(
-            color: _textPrimary,
+            color: context.textPrimary,
             fontWeight: FontWeight.bold,
             fontSize: 19.5,
           ),
@@ -112,22 +118,28 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFA7F3D0),
+                  color: isDark
+                      ? AppColors.accentTealLight.withValues(alpha: 0.16)
+                      : const Color(0xFFA7F3D0),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
                       Icons.notifications_active_outlined,
                       size: 14,
-                      color: Color(0xFF065F46),
+                      color: isDark
+                          ? AppColors.accentTealLight
+                          : AppColors.accentTealDark,
                     ),
-                    SizedBox(width: 4),
+                    const SizedBox(width: 4),
                     Text(
                       'Local Alert',
                       style: TextStyle(
-                        color: Color(0xFF065F46),
+                        color: isDark
+                            ? AppColors.accentTealLight
+                            : AppColors.accentTealDark,
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                       ),
@@ -148,11 +160,11 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildLabel('Reminder Title'),
+                    _buildLabel(context, 'Reminder Title'),
                     const SizedBox(height: 8),
-                    _buildTextField(_titleController),
+                    _buildTextField(context, _titleController),
                     const SizedBox(height: 16),
-                    _buildLabel('Course or Category'),
+                    _buildLabel(context, 'Course or Category'),
                     const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -160,21 +172,22 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.surfaceColor,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: _borderLight),
+                        border: Border.all(color: context.borderColor),
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
                           value: _selectedCourse,
+                          dropdownColor: context.surfaceColor,
                           isExpanded: true,
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.keyboard_arrow_down_rounded,
-                            color: _textSecondary,
+                            color: context.textSecondary,
                           ),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14.5,
-                            color: _textPrimary,
+                            color: context.textPrimary,
                             fontWeight: FontWeight.w500,
                           ),
                           items: _courses
@@ -201,9 +214,9 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildLabel('Date'),
+                              _buildLabel(context, 'Date'),
                               const SizedBox(height: 8),
-                              _buildTextField(_dateController),
+                              _buildTextField(context, _dateController),
                             ],
                           ),
                         ),
@@ -212,16 +225,16 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildLabel('Time'),
+                              _buildLabel(context, 'Time'),
                               const SizedBox(height: 8),
-                              _buildTextField(_timeController),
+                              _buildTextField(context, _timeController),
                             ],
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 16),
-                    _buildLabel('Repeat'),
+                    _buildLabel(context, 'Repeat'),
                     const SizedBox(height: 8),
                     Row(
                       children: List.generate(_repeatOptions.length, (i) {
@@ -239,22 +252,28 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                     const SizedBox(height: 16),
                     Container(
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.surfaceColor,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: _borderLight),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.02),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
+                        border: Border.all(color: context.borderColor),
+                        boxShadow: isDark
+                            ? null
+                            : [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.02),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
                       ),
                       child: Column(
                         children: [
                           _buildToggleRow(
-                            iconBg: const Color(0xFFF3E8FF),
-                            iconColor: const Color(0xFF3B0764),
+                            iconBg: isDark
+                                ? const Color(0xFF2B2342)
+                                : AppColors.accentPurpleSoft,
+                            iconColor: isDark
+                                ? const Color(0xFFD8B4FE)
+                                : const Color(0xFF3B0764),
                             icon: Icons.alarm_rounded,
                             title: 'Priority Alarm',
                             subtitle: 'Ring with sound & vibration',
@@ -262,16 +281,16 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                             onChanged: (v) =>
                                 setState(() => _priorityAlarm = v),
                           ),
-                          const Divider(
+                          Divider(
                             height: 1,
                             thickness: 1,
-                            color: Color(0xFFF1F5F9),
+                            color: context.dividerColor,
                             indent: 16,
                             endIndent: 16,
                           ),
                           _buildToggleRow(
-                            iconBg: const Color(0xFFF1F5F9),
-                            iconColor: const Color(0xFF0F172A),
+                            iconBg: context.dividerColor,
+                            iconColor: context.textPrimary,
                             icon: Icons.snooze_rounded,
                             title: 'Early Pre-Alert',
                             subtitle: 'Notify 15 minutes before',
@@ -283,37 +302,37 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    _buildLabel('Note (Optional)'),
+                    _buildLabel(context, 'Note (Optional)'),
                     const SizedBox(height: 8),
                     TextField(
                       controller: _noteController,
                       maxLines: 3,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14.5,
-                        color: _textPrimary,
+                        color: context.textPrimary,
                         height: 1.45,
                       ),
                       decoration: InputDecoration(
                         hintText: 'Add details or topics to review...',
-                        hintStyle: const TextStyle(
-                          color: _textSecondary,
+                        hintStyle: TextStyle(
+                          color: context.textSecondary,
                           fontSize: 14,
                         ),
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: context.surfaceColor,
                         contentPadding: const EdgeInsets.all(16),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(20),
-                          borderSide: const BorderSide(color: _borderLight),
+                          borderSide: BorderSide(color: context.borderColor),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(20),
-                          borderSide: const BorderSide(color: _borderLight),
+                          borderSide: BorderSide(color: context.borderColor),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(20),
-                          borderSide: const BorderSide(
-                            color: _primaryIndigo,
+                          borderSide: BorderSide(
+                            color: context.primaryColor,
                             width: 1.5,
                           ),
                         ),
@@ -344,7 +363,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                     ),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _primaryIndigo,
+                    backgroundColor: AppColors.primary,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
@@ -388,18 +407,18 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
-                    color: _textPrimary,
+                    color: context.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
-                    color: _textSecondary,
+                    color: context.textSecondary,
                   ),
                 ),
               ],
@@ -409,68 +428,76 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
             value: value,
             onChanged: onChanged,
             activeThumbColor: Colors.white,
-            activeTrackColor: _primaryIndigo,
+            activeTrackColor: context.primaryColor,
             inactiveThumbColor: Colors.white,
-            inactiveTrackColor: const Color(0xFFE2E8F0),
+            inactiveTrackColor: context.borderColor,
           ),
         ],
       ),
     );
   }
 
-  static Widget _buildLabel(String text) {
+  static Widget _buildLabel(BuildContext context, String text) {
     return Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 13.5,
         fontWeight: FontWeight.bold,
-        color: _textPrimary,
+        color: context.textPrimary,
       ),
     );
   }
 
-  static Widget _buildTextField(TextEditingController controller) {
+  static Widget _buildTextField(
+    BuildContext context,
+    TextEditingController controller,
+  ) {
     return TextField(
       controller: controller,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 14.5,
-        color: _textPrimary,
+        color: context.textPrimary,
         fontWeight: FontWeight.w500,
       ),
       decoration: InputDecoration(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: context.surfaceColor,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 15,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: _borderLight),
+          borderSide: BorderSide(color: context.borderColor),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: _borderLight),
+          borderSide: BorderSide(color: context.borderColor),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: _primaryIndigo, width: 1.5),
+          borderSide: BorderSide(color: context.primaryColor, width: 1.5),
         ),
       ),
     );
   }
 
   Widget _buildRepeatButton(String label) {
+    final isDark = context.isDark;
     final isSelected = _selectedRepeat == label;
     return GestureDetector(
       onTap: () => setState(() => _selectedRepeat = label),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFE0DCFF) : Colors.white,
+          color: isSelected
+              ? (isDark ? AppColors.primaryLight : AppColors.primarySoft)
+              : context.surfaceColor,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: isSelected ? const Color(0xFF818CF8) : _borderLight,
+            color: isSelected
+                ? (isDark ? AppColors.primaryLight : const Color(0xFF818CF8))
+                : context.borderColor,
             width: isSelected ? 1.4 : 1,
           ),
         ),
@@ -478,7 +505,9 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
           child: Text(
             label,
             style: TextStyle(
-              color: isSelected ? const Color(0xFF1E1B4B) : _textPrimary,
+              color: isSelected
+                  ? (isDark ? AppColors.darkBackground : AppColors.primaryDark)
+                  : context.textPrimary,
               fontWeight: FontWeight.bold,
               fontSize: 13,
             ),

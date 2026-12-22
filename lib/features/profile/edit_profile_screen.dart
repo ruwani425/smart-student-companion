@@ -1,5 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/circular_icon_button.dart';
+import '../../services/local_storage_service.dart';
+
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
 
@@ -22,18 +26,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _majorController;
   late final TextEditingController _studentIdController;
   late final TextEditingController _studyGoalController;
-  String _selectedYear = 'Year 3';
+  late String _selectedYear;
 
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: 'Alex Rivera');
-    _universityController = TextEditingController(
-      text: 'Pacific Institute of Technology',
+    final p = LocalStorageService.instance.profile;
+    _nameController = TextEditingController(text: p.name);
+    _universityController = TextEditingController(text: p.institution);
+    _majorController = TextEditingController(text: p.major);
+    _studentIdController = TextEditingController(text: p.studentId);
+    _studyGoalController = TextEditingController(
+      text: p.dailyStudyGoalHours.toString(),
     );
-    _majorController = TextEditingController(text: 'B.S. Computer Science');
-    _studentIdController = TextEditingController(text: 'PIT-2024-0842');
-    _studyGoalController = TextEditingController(text: '4');
+    _selectedYear = _academicYears.contains(p.academicYear)
+        ? p.academicYear
+        : 'Year 3';
   }
 
   @override
@@ -46,7 +54,28 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.dispose();
   }
 
-  void _saveChanges() {
+  Future<void> _saveChanges() async {
+    final storage = LocalStorageService.instance;
+    final goal = int.tryParse(_studyGoalController.text.trim()) ?? 4;
+    await storage.updateProfile(
+      storage.profile.copyWith(
+        name: _nameController.text.trim().isEmpty
+            ? 'Alex Rivera'
+            : _nameController.text.trim(),
+        institution: _universityController.text.trim().isEmpty
+            ? 'Pacific Institute of Technology'
+            : _universityController.text.trim(),
+        major: _majorController.text.trim().isEmpty
+            ? 'B.S. Computer Science'
+            : _majorController.text.trim(),
+        studentId: _studentIdController.text.trim().isEmpty
+            ? 'PIT-2024-0842'
+            : _studentIdController.text.trim(),
+        academicYear: _selectedYear,
+        dailyStudyGoalHours: goal,
+      ),
+    );
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Profile saved locally on device')),
     );
@@ -55,40 +84,27 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FD),
+      backgroundColor: isDark ? context.bgColor : const Color(0xFFF8F9FD),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF8F9FD),
+        backgroundColor: isDark ? context.bgColor : const Color(0xFFF8F9FD),
         elevation: 0,
         scrolledUnderElevation: 0,
         leadingWidth: 64,
         leading: Padding(
           padding: const EdgeInsets.only(left: 16),
           child: Center(
-            child: InkWell(
-              onTap: () => Navigator.pop(context),
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.grey.shade200),
-                ),
-                child: const Icon(
-                  Icons.arrow_back_rounded,
-                  color: Color(0xFF0F172A),
-                  size: 20,
-                ),
-              ),
+            child: CircularIconButton(
+              icon: Icons.arrow_back_rounded,
+              onPressed: () => Navigator.pop(context),
             ),
           ),
         ),
-        title: const Text(
+        title: Text(
           'Edit Profile',
           style: TextStyle(
-            color: Color(0xFF0F172A),
+            color: context.textPrimary,
             fontWeight: FontWeight.bold,
             fontSize: 20,
           ),
@@ -112,7 +128,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: const Color(0xFFA5B4FC),
+                                color: isDark
+                                    ? AppColors.primaryLight
+                                    : const Color(0xFFA5B4FC),
                                 width: 2,
                               ),
                             ),
@@ -124,11 +142,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=256&auto=format&fit=crop',
                                   fit: BoxFit.cover,
                                   errorBuilder: (_, _, _) => Container(
-                                    color: const Color(0xFFEFEBFF),
-                                    child: const Icon(
+                                    color: isDark
+                                        ? AppColors.primaryLight.withValues(
+                                            alpha: 0.22,
+                                          )
+                                        : const Color(0xFFEFEBFF),
+                                    child: Icon(
                                       Icons.person_rounded,
                                       size: 44,
-                                      color: _accentIndigo,
+                                      color: context.primaryColor,
                                     ),
                                   ),
                                 ),
@@ -144,7 +166,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 color: _accentIndigo,
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: Colors.white,
+                                  color: context.surfaceColor,
                                   width: 2,
                                 ),
                               ),
@@ -168,10 +190,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             ),
                           );
                         },
-                        child: const Text(
+                        child: Text(
                           'Choose from device gallery',
                           style: TextStyle(
-                            color: _accentIndigo,
+                            color: isDark
+                                ? AppColors.primaryLight
+                                : _accentIndigo,
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),
@@ -179,17 +203,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    _buildLabel('Full Name'),
+                    _buildLabel(context, 'Full Name'),
                     const SizedBox(height: 8),
-                    _buildTextField(_nameController),
+                    _buildTextField(context, _nameController),
                     const SizedBox(height: 16),
-                    _buildLabel('University / Institution'),
+                    _buildLabel(context, 'University / Institution'),
                     const SizedBox(height: 8),
-                    _buildTextField(_universityController),
+                    _buildTextField(context, _universityController),
                     const SizedBox(height: 16),
-                    _buildLabel('Degree & Major'),
+                    _buildLabel(context, 'Degree & Major'),
                     const SizedBox(height: 8),
-                    _buildTextField(_majorController),
+                    _buildTextField(context, _majorController),
                     const SizedBox(height: 16),
                     Row(
                       children: [
@@ -197,7 +221,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildLabel('Academic Year'),
+                              _buildLabel(context, 'Academic Year'),
                               const SizedBox(height: 8),
                               Container(
                                 padding: const EdgeInsets.symmetric(
@@ -205,23 +229,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
+                                  color: context.surfaceColor,
                                   borderRadius: BorderRadius.circular(20),
                                   border: Border.all(
-                                    color: Colors.grey.shade200,
+                                    color: context.borderColor,
                                   ),
                                 ),
                                 child: DropdownButtonHideUnderline(
                                   child: DropdownButton<String>(
                                     value: _selectedYear,
                                     isExpanded: true,
-                                    icon: const Icon(
+                                    dropdownColor: context.surfaceColor,
+                                    icon: Icon(
                                       Icons.keyboard_arrow_down_rounded,
-                                      color: Color(0xFF475569),
+                                      color: context.textSecondary,
                                     ),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 15,
-                                      color: Color(0xFF0F172A),
+                                      color: context.textPrimary,
                                       fontWeight: FontWeight.w500,
                                     ),
                                     items: _academicYears
@@ -250,18 +275,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildLabel('Student ID'),
+                              _buildLabel(context, 'Student ID'),
                               const SizedBox(height: 8),
-                              _buildTextField(_studentIdController),
+                              _buildTextField(context, _studentIdController),
                             ],
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 16),
-                    _buildLabel('Daily Study Goal (Hours)'),
+                    _buildLabel(context, 'Daily Study Goal (Hours)'),
                     const SizedBox(height: 8),
                     _buildTextField(
+                      context,
                       _studyGoalController,
                       keyboardType: TextInputType.number,
                     ),
@@ -269,24 +295,34 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1EEFF),
+                        color: isDark
+                            ? AppColors.primaryLight.withValues(alpha: 0.16)
+                            : const Color(0xFFF1EEFF),
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFFD8D0FF)),
+                        border: Border.all(
+                          color: isDark
+                              ? AppColors.primaryLight.withValues(alpha: 0.32)
+                              : const Color(0xFFD8D0FF),
+                        ),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
                           Icon(
                             Icons.smartphone_rounded,
-                            color: Color(0xFF1E1B4B),
+                            color: isDark
+                                ? AppColors.primaryLight
+                                : AppColors.primaryDark,
                             size: 20,
                           ),
-                          SizedBox(width: 12),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Text(
                               'Your profile details are stored locally on this device only and never uploaded to external servers.',
                               style: TextStyle(
                                 fontSize: 13,
-                                color: Color(0xFF1E1B4B),
+                                color: isDark
+                                    ? context.textPrimary
+                                    : AppColors.primaryDark,
                                 height: 1.4,
                               ),
                             ),
@@ -308,18 +344,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       child: OutlinedButton(
                         onPressed: () => Navigator.pop(context),
                         style: OutlinedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          side: BorderSide(color: Colors.grey.shade200),
+                          backgroundColor: context.surfaceColor,
+                          side: BorderSide(color: context.borderColor),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
                         ),
-                        child: const Text(
+                        child: Text(
                           'Cancel',
                           style: TextStyle(
                             fontSize: 15.5,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
+                            color: context.textPrimary,
                           ),
                         ),
                       ),
@@ -358,47 +394,51 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
-  static Widget _buildLabel(String text) {
+  static Widget _buildLabel(BuildContext context, String text) {
     return Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 13.5,
         fontWeight: FontWeight.bold,
-        color: Color(0xFF0F172A),
+        color: context.textPrimary,
       ),
     );
   }
 
   static Widget _buildTextField(
+    BuildContext context,
     TextEditingController controller, {
     TextInputType? keyboardType,
   }) {
     return TextField(
       controller: controller,
       keyboardType: keyboardType,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 15,
-        color: Color(0xFF0F172A),
+        color: context.textPrimary,
         fontWeight: FontWeight.w500,
       ),
       decoration: InputDecoration(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: context.surfaceColor,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 18,
           vertical: 15,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: BorderSide(color: Colors.grey.shade200),
+          borderSide: BorderSide(color: context.borderColor),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: BorderSide(color: Colors.grey.shade200),
+          borderSide: BorderSide(color: context.borderColor),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: _accentIndigo, width: 1.5),
+          borderSide: BorderSide(
+            color: context.isDark ? AppColors.primaryLight : _accentIndigo,
+            width: 1.5,
+          ),
         ),
       ),
     );

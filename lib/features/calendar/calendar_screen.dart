@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_bottom_nav.dart';
+import '../../services/local_storage_service.dart';
 import '../assignments/assignments_screen.dart';
 import '../dashboard/home_screen.dart';
+import '../exams/exam_details_screen.dart';
 import '../profile/more_screen.dart';
 import '../study_planner/study_planner_screen.dart';
 import '../timetable/lecture_details_screen.dart';
@@ -70,102 +72,288 @@ class _CalendarScreenState extends State<CalendarScreen> {
     return weekdays[_selectedDay] ?? 'Dec $_selectedDay';
   }
 
+  List<Widget> _buildEventsForSelectedDay(
+    LocalStorageService storage,
+    bool isDark,
+  ) {
+    final cards = <Widget>[];
+
+    if (_selectedDay == '18') {
+      cards.add(
+        _buildEventCard(
+          title: 'Data Structures Lecture',
+          time: '10:00 – 11:30 AM • Eng. Hall 304',
+          tag: 'Lecture',
+          tagColor: isDark ? AppColors.primaryLight : const Color(0xFF3730A3),
+          tagBgColor: isDark
+              ? const Color(0xFF232B42)
+              : const Color(0xFFE8E7FF),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const LectureDetailsScreen()),
+          ),
+        ),
+      );
+      cards.add(const SizedBox(height: 12));
+      cards.add(
+        _buildEventCard(
+          title: 'Linear Algebra Review',
+          time: '04:00 – 04:45 PM • Focus Session',
+          tag: 'Study',
+          tagColor: isDark
+              ? AppColors.accentTealLight
+              : AppColors.accentTealDark,
+          tagBgColor: isDark
+              ? const Color(0xFF15383A)
+              : const Color(0xFFB9F3EA),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const StudyPlannerScreen()),
+          ),
+        ),
+      );
+    } else {
+      for (final exam in storage.exams) {
+        if (exam.date.contains(' $_selectedDay,')) {
+          cards.add(
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _buildEventCard(
+                title: '${exam.title} (${exam.examType})',
+                time: '${exam.startTime} • ${exam.location}',
+                tag: 'Exam',
+                tagColor: isDark
+                    ? const Color(0xFFFCA5A5)
+                    : AppColors.dangerDark,
+                tagBgColor: isDark
+                    ? AppColors.danger.withValues(alpha: 0.22)
+                    : AppColors.dangerSoft,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ExamDetailsScreen(examId: exam.id),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+      }
+
+      for (final a in storage.assignments) {
+        if (a.dueDate.contains(' $_selectedDay,')) {
+          cards.add(
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _buildEventCard(
+                title: a.title,
+                time: '${a.courseCode} • ${a.dueDate}',
+                tag: 'Assignment',
+                tagColor: isDark
+                    ? const Color(0xFFFCD34D)
+                    : AppColors.warningDark,
+                tagBgColor: isDark
+                    ? AppColors.warning.withValues(alpha: 0.22)
+                    : AppColors.warningSoft,
+                onTap: () => _onNavTap(2),
+              ),
+            ),
+          );
+        }
+      }
+
+      for (final r in storage.reminders) {
+        if (r.date.contains('$_selectedDay,')) {
+          cards.add(
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _buildEventCard(
+                title: r.title,
+                time: '${r.time} • ${r.courseCode}',
+                tag: 'Reminder',
+                tagColor: isDark
+                    ? AppColors.primaryLight
+                    : const Color(0xFF3730A3),
+                tagBgColor: isDark
+                    ? const Color(0xFF232B42)
+                    : const Color(0xFFE8E7FF),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const StudyPlannerScreen()),
+                ),
+              ),
+            ),
+          );
+        }
+      }
+    }
+
+    if (cards.isEmpty) {
+      cards.add(
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: context.surfaceColor,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: context.borderColor),
+          ),
+          child: Text(
+            'No scheduled events on $_selectedDayTitle.',
+            style: TextStyle(fontSize: 13.5, color: context.textSecondary),
+          ),
+        ),
+      );
+    }
+
+    return cards;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final storage = LocalStorageService.instance;
     final isDark = context.isDark;
-    return Scaffold(
-      backgroundColor: context.bgColor,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+
+    return ListenableBuilder(
+      listenable: storage,
+      builder: (context, _) {
+        return Scaffold(
+          backgroundColor: context.bgColor,
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'December 2026',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: context.textPrimary,
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'December 2026',
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: context.textPrimary,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: context.surfaceColor,
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(color: context.borderColor),
+                        ),
+                        child: Row(
+                          children: [
+                            _buildModeTab('Month'),
+                            _buildModeTab('Week'),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
+                  const SizedBox(height: 18),
                   Container(
-                    padding: const EdgeInsets.all(4),
+                    padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
                     decoration: BoxDecoration(
                       color: context.surfaceColor,
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(color: context.borderColor),
-                    ),
-                    child: Row(
-                      children: [
-                        _buildModeTab('Month'),
-                        _buildModeTab('Week'),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              Container(
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
-                decoration: BoxDecoration(
-                  color: context.surfaceColor,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: context.borderColor),
-                  boxShadow: isDark
-                      ? null
-                      : [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.02),
-                            blurRadius: 10,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                ),
-                child: Column(
-                  children: [
-                    const Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        _WeekdayLabel('M'),
-                        _WeekdayLabel('T'),
-                        _WeekdayLabel('W'),
-                        _WeekdayLabel('T'),
-                        _WeekdayLabel('F'),
-                        _WeekdayLabel('S'),
-                        _WeekdayLabel('S'),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    if (_viewMode == 'Month')
-                      Table(
-                        children: [
-                          TableRow(
-                            children: [
-                              _buildDayCell('30', isMuted: true),
-                              _buildDayCell('1'),
-                              _buildDayCell('2'),
-                              _buildDayCell('3'),
-                              _buildDayCell('4'),
-                              _buildDayCell('5'),
-                              _buildDayCell('6'),
+                      boxShadow: isDark
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.02),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
                             ],
-                          ),
-                          TableRow(
+                    ),
+                    child: Column(
+                      children: [
+                        const Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
+                            _WeekdayLabel('M'),
+                            _WeekdayLabel('T'),
+                            _WeekdayLabel('W'),
+                            _WeekdayLabel('T'),
+                            _WeekdayLabel('F'),
+                            _WeekdayLabel('S'),
+                            _WeekdayLabel('S'),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        if (_viewMode == 'Month')
+                          Table(
                             children: [
-                              _buildDayCell('7'),
-                              _buildDayCell('8'),
-                              _buildDayCell('9'),
-                              _buildDayCell('10'),
-                              _buildDayCell('11'),
-                              _buildDayCell('12'),
-                              _buildDayCell('13'),
+                              TableRow(
+                                children: [
+                                  _buildDayCell('30', isMuted: true),
+                                  _buildDayCell('1'),
+                                  _buildDayCell('2'),
+                                  _buildDayCell('3'),
+                                  _buildDayCell('4'),
+                                  _buildDayCell('5'),
+                                  _buildDayCell('6'),
+                                ],
+                              ),
+                              TableRow(
+                                children: [
+                                  _buildDayCell('7'),
+                                  _buildDayCell('8'),
+                                  _buildDayCell('9'),
+                                  _buildDayCell('10'),
+                                  _buildDayCell('11'),
+                                  _buildDayCell('12'),
+                                  _buildDayCell('13'),
+                                ],
+                              ),
+                              TableRow(
+                                children: [
+                                  _buildDayCell('14'),
+                                  _buildDayCell('15'),
+                                  _buildDayCell('16'),
+                                  _buildDayCell(
+                                    '17',
+                                    dotColor: const Color(0xFFF59E0B),
+                                  ),
+                                  _buildDayCell(
+                                    '18',
+                                    dotColor: context.primaryColor,
+                                  ),
+                                  _buildDayCell(
+                                    '19',
+                                    dotColor: const Color(0xFFF59E0B),
+                                  ),
+                                  _buildDayCell('20'),
+                                ],
+                              ),
+                              TableRow(
+                                children: [
+                                  _buildDayCell(
+                                    '21',
+                                    dotColor: AppColors.accentTeal,
+                                  ),
+                                  _buildDayCell(
+                                    '22',
+                                    dotColor: const Color(0xFFEF4444),
+                                  ),
+                                  _buildDayCell('23'),
+                                  _buildDayCell('24'),
+                                  _buildDayCell('25'),
+                                  _buildDayCell('26'),
+                                  _buildDayCell(
+                                    '27',
+                                    dotColor: const Color(0xFFEF4444),
+                                  ),
+                                ],
+                              ),
                             ],
-                          ),
-                          TableRow(
+                          )
+                        else
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
                               _buildDayCell('14'),
                               _buildDayCell('15'),
@@ -185,118 +373,45 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               _buildDayCell('20'),
                             ],
                           ),
-                          TableRow(
-                            children: [
-                              _buildDayCell(
-                                '21',
-                                dotColor: AppColors.accentTeal,
-                              ),
-                              _buildDayCell(
-                                '22',
-                                dotColor: const Color(0xFFEF4444),
-                              ),
-                              _buildDayCell('23'),
-                              _buildDayCell('24'),
-                              _buildDayCell('25'),
-                              _buildDayCell('26'),
-                              _buildDayCell(
-                                '27',
-                                dotColor: const Color(0xFFEF4444),
-                              ),
-                            ],
-                          ),
-                        ],
-                      )
-                    else
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          _buildDayCell('14'),
-                          _buildDayCell('15'),
-                          _buildDayCell('16'),
-                          _buildDayCell(
-                            '17',
-                            dotColor: const Color(0xFFF59E0B),
-                          ),
-                          _buildDayCell('18', dotColor: context.primaryColor),
-                          _buildDayCell(
-                            '19',
-                            dotColor: const Color(0xFFF59E0B),
-                          ),
-                          _buildDayCell('20'),
-                        ],
-                      ),
-                    const SizedBox(height: 12),
-                    Divider(height: 1, color: context.dividerColor),
-                    const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        _buildLegendItem(context.primaryColor, 'Lectures'),
-                        _buildLegendItem(
-                          const Color(0xFFF59E0B),
-                          'Assignments',
+                        const SizedBox(height: 12),
+                        Divider(height: 1, color: context.dividerColor),
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
+                            _buildLegendItem(context.primaryColor, 'Lectures'),
+                            _buildLegendItem(
+                              const Color(0xFFF59E0B),
+                              'Assignments',
+                            ),
+                            _buildLegendItem(const Color(0xFFEF4444), 'Exams'),
+                            _buildLegendItem(AppColors.accentTeal, 'Study'),
+                          ],
                         ),
-                        _buildLegendItem(const Color(0xFFEF4444), 'Exams'),
-                        _buildLegendItem(AppColors.accentTeal, 'Study'),
                       ],
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 22),
-              Text(
-                'Events on $_selectedDayTitle',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  color: context.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 12),
-              _buildEventCard(
-                title: 'Data Structures Lecture',
-                time: '10:00 – 11:30 AM • Eng. Hall 304',
-                tag: 'Lecture',
-                tagColor: isDark
-                    ? AppColors.primaryLight
-                    : const Color(0xFF3730A3),
-                tagBgColor: isDark
-                    ? const Color(0xFF232B42)
-                    : const Color(0xFFE8E7FF),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const LectureDetailsScreen(),
                   ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              _buildEventCard(
-                title: 'Linear Algebra Review',
-                time: '04:00 – 04:45 PM • Focus Session',
-                tag: 'Study',
-                tagColor: isDark
-                    ? AppColors.accentTealLight
-                    : AppColors.accentTealDark,
-                tagBgColor: isDark
-                    ? const Color(0xFF15383A)
-                    : const Color(0xFFB9F3EA),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const StudyPlannerScreen(),
+                  const SizedBox(height: 22),
+                  Text(
+                    'Events on $_selectedDayTitle',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                      color: context.textPrimary,
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 12),
+                  ..._buildEventsForSelectedDay(storage, isDark),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
-      bottomNavigationBar: AppBottomNav(
-        currentIndex: 3,
-        onTap: _onNavTap,
-      ),
+          bottomNavigationBar: AppBottomNav(
+            currentIndex: 3,
+            onTap: _onNavTap,
+          ),
+        );
+      },
     );
   }
 
