@@ -23,6 +23,32 @@ class Exam {
     this.notes = '',
   });
 
+  Exam copyWith({
+    String? id,
+    String? courseCode,
+    String? examType,
+    String? title,
+    String? date,
+    String? startTime,
+    int? durationMinutes,
+    String? location,
+    double? preparationProgress,
+    String? notes,
+  }) {
+    return Exam(
+      id: id ?? this.id,
+      courseCode: courseCode ?? this.courseCode,
+      examType: examType ?? this.examType,
+      title: title ?? this.title,
+      date: date ?? this.date,
+      startTime: startTime ?? this.startTime,
+      durationMinutes: durationMinutes ?? this.durationMinutes,
+      location: location ?? this.location,
+      preparationProgress: preparationProgress ?? this.preparationProgress,
+      notes: notes ?? this.notes,
+    );
+  }
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'courseCode': courseCode,

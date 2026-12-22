@@ -23,6 +23,30 @@ class Lecture {
 
   String get timeRange => '$startTime – $endTime';
 
+  Lecture copyWith({
+    String? id,
+    String? code,
+    String? title,
+    String? dayOfWeek,
+    String? startTime,
+    String? endTime,
+    String? location,
+    String? lecturer,
+    String? description,
+  }) {
+    return Lecture(
+      id: id ?? this.id,
+      code: code ?? this.code,
+      title: title ?? this.title,
+      dayOfWeek: dayOfWeek ?? this.dayOfWeek,
+      startTime: startTime ?? this.startTime,
+      endTime: endTime ?? this.endTime,
+      location: location ?? this.location,
+      lecturer: lecturer ?? this.lecturer,
+      description: description ?? this.description,
+    );
+  }
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'code': code,

@@ -15,6 +15,24 @@ class Note {
     this.isPinned = false,
   });
 
+  Note copyWith({
+    String? id,
+    String? courseCode,
+    String? title,
+    String? content,
+    String? updatedAt,
+    bool? isPinned,
+  }) {
+    return Note(
+      id: id ?? this.id,
+      courseCode: courseCode ?? this.courseCode,
+      title: title ?? this.title,
+      content: content ?? this.content,
+      updatedAt: updatedAt ?? this.updatedAt,
+      isPinned: isPinned ?? this.isPinned,
+    );
+  }
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'courseCode': courseCode,

@@ -1,6 +1,7 @@
-/// Coordinates local reminder and lecture alert scheduling.
-/// Currently operates as a lightweight offline stub; can be connected to
-/// `flutter_local_notifications` for native Android alarm delivery.
+import '../models/reminder_item.dart';
+import 'local_storage_service.dart';
+
+/// Coordinates local reminder and lecture alert records in offline storage.
 class NotificationService {
   NotificationService._();
 
@@ -11,14 +12,32 @@ class NotificationService {
 
   Future<void> scheduleReminder({
     required String title,
+    required String courseCode,
     required String date,
     required String time,
+    String repeatOption = 'Once',
     bool priorityAlarm = false,
+    bool earlyPreAlert = false,
+    String notes = '',
   }) async {
-    // Platform notification plugin hook (flutter_local_notifications).
+    final item = ReminderItem(
+      id: LocalStorageService.instance.nextId('rem'),
+      title: title,
+      courseCode: courseCode,
+      date: date,
+      time: time,
+      repeatOption: repeatOption,
+      priorityAlarm: priorityAlarm,
+      earlyPreAlert: earlyPreAlert,
+      notes: notes.isEmpty ? '$courseCode • $date at $time' : notes,
+      category: priorityAlarm
+          ? 'Priority Reminder • Just now'
+          : 'Reminder • Just now',
+    );
+    await LocalStorageService.instance.addReminder(item);
   }
 
   Future<void> cancelAll() async {
-    // Cancel all scheduled local notifications.
+    await LocalStorageService.instance.markAllRemindersRead();
   }
 }

@@ -19,6 +19,28 @@ class StudySession {
     this.notes = '',
   });
 
+  StudySession copyWith({
+    String? id,
+    String? courseCode,
+    String? topic,
+    String? date,
+    String? startTime,
+    int? targetMinutes,
+    bool? isCompleted,
+    String? notes,
+  }) {
+    return StudySession(
+      id: id ?? this.id,
+      courseCode: courseCode ?? this.courseCode,
+      topic: topic ?? this.topic,
+      date: date ?? this.date,
+      startTime: startTime ?? this.startTime,
+      targetMinutes: targetMinutes ?? this.targetMinutes,
+      isCompleted: isCompleted ?? this.isCompleted,
+      notes: notes ?? this.notes,
+    );
+  }
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'courseCode': courseCode,

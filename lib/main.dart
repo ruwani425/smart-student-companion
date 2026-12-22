@@ -2,14 +2,19 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
-import 'features/dashboard/dashboard_screen.dart';
+import 'features/splash/splash_screen.dart';
+import 'services/local_storage_service.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await LocalStorageService.instance.initialize();
   runApp(const SmartStudentCompanionApp());
 }
 
 class SmartStudentCompanionApp extends StatelessWidget {
-  const SmartStudentCompanionApp({super.key});
+  final Widget? home;
+
+  const SmartStudentCompanionApp({super.key, this.home});
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +27,7 @@ class SmartStudentCompanionApp extends StatelessWidget {
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
           themeMode: themeMode,
-          home: const DashboardScreen(),
+          home: home ?? const SplashScreen(),
         );
       },
     );
