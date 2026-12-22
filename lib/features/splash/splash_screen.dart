@@ -1,11 +1,41 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../onboarding/onboarding_screen.dart';
 
-class SplashScreen extends StatelessWidget {
-  const SplashScreen({super.key});
+class SplashScreen extends StatefulWidget {
+  final Duration autoAdvanceDelay;
 
-  void _goToOnboarding(BuildContext context) {
+  const SplashScreen({
+    super.key,
+    this.autoAdvanceDelay = const Duration(milliseconds: 1500),
+  });
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> {
+  Timer? _timer;
+  bool _navigated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(widget.autoAdvanceDelay, _goToOnboarding);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _goToOnboarding() {
+    if (_navigated || !mounted) return;
+    _navigated = true;
+    _timer?.cancel();
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const OnboardingScreen()),
     );
@@ -22,7 +52,7 @@ class SplashScreen extends StatelessWidget {
             children: [
               const Spacer(),
               GestureDetector(
-                onTap: () => _goToOnboarding(context),
+                onTap: _goToOnboarding,
                 child: Container(
                   width: 132,
                   height: 132,
@@ -80,7 +110,7 @@ class SplashScreen extends StatelessWidget {
               ),
               const Spacer(),
               GestureDetector(
-                onTap: () => _goToOnboarding(context),
+                onTap: _goToOnboarding,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
