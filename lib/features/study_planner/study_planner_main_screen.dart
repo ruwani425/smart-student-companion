@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/circular_icon_button.dart';
 import '../../models/study_session.dart';
 import '../../services/local_storage_service.dart';
+import '../../services/study_ml_service.dart';
 import 'add_study_session_screen.dart';
 import 'study_planner_screen.dart';
 
@@ -39,6 +40,7 @@ class StudyPlannerMainScreen extends StatelessWidget {
 
         final weeklyDone = storage.totalStudiedHoursThisWeek;
         final weeklyStr = weeklyDone.toStringAsFixed(1);
+        final mlPrediction = StudyMlService.instance.predictFromStorage(storage);
 
         return Scaffold(
           backgroundColor: context.bgColor,
@@ -131,6 +133,54 @@ class StudyPlannerMainScreen extends StatelessWidget {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? AppColors.primaryLight.withValues(alpha: 0.14)
+                          : AppColors.primarySurface,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: isDark
+                            ? AppColors.primaryLight.withValues(alpha: 0.3)
+                            : const Color(0xFFDAD7FF),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.psychology_outlined,
+                          color: context.primaryColor,
+                          size: 22,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'ML Recommendation • ${mlPrediction.recommendedMinutes} min Focus',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: context.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                mlPrediction.recommendationText,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: context.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 22),
                   Text(

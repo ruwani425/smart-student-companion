@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/circular_icon_button.dart';
 import '../../services/local_storage_service.dart';
+import '../../services/study_ml_service.dart';
 
 class AnalyticsScreen extends StatelessWidget {
   const AnalyticsScreen({super.key});
@@ -26,6 +27,7 @@ class AnalyticsScreen extends StatelessWidget {
             ? '14 of 17 done'
             : '$doneTasks of $totalTasks done';
         final weeklyHours = storage.totalStudiedHoursThisWeek.toStringAsFixed(1);
+        final mlPrediction = StudyMlService.instance.predictFromStorage(storage);
 
         return Scaffold(
           backgroundColor: context.bgColor,
@@ -200,12 +202,129 @@ class AnalyticsScreen extends StatelessWidget {
                       ],
                     ),
                   ),
+                  const SizedBox(height: 16),
+                  _buildMlInsightCard(context, mlPrediction, isDark),
                 ],
               ),
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _buildMlInsightCard(
+    BuildContext context,
+    StudyMlPrediction prediction,
+    bool isDark,
+  ) {
+    final badgeBg = prediction.riskLabel == 'High Readiness'
+        ? (isDark
+              ? AppColors.success.withValues(alpha: 0.22)
+              : AppColors.successSoft)
+        : (isDark
+              ? AppColors.warning.withValues(alpha: 0.22)
+              : AppColors.warningSoft);
+    final badgeFg = prediction.riskLabel == 'High Readiness'
+        ? (isDark ? const Color(0xFF86EFAC) : AppColors.successDark)
+        : (isDark ? const Color(0xFFFCD34D) : AppColors.warningDark);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF232B45) : const Color(0xFFECEBFF),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isDark
+              ? AppColors.primaryLight.withValues(alpha: 0.35)
+              : const Color(0xFFDAD7FF),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.auto_graph_rounded,
+                    size: 19,
+                    color: context.primaryColor,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'On-Device ML Exam Forecast',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: context.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: badgeBg,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  prediction.riskLabel,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.bold,
+                    color: badgeFg,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Text(
+                '${prediction.readinessPercent}%',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: context.primaryColor,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Predicted Readiness (${prediction.prioritySubject})',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: context.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      prediction.recommendationText,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: context.textSecondary,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

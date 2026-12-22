@@ -1,0 +1,45 @@
+{
+  "dataset": "Exam_Score_Prediction.csv",
+  "totalRows": 20000,
+  "trainRows": 16000,
+  "testRows": 4000,
+  "featureNames": [
+    "studyHoursPerDay",
+    "attendanceAndEngagementPct",
+    "sleepHours",
+    "examDifficultyLevel"
+  ],
+  "scalerMeans": [
+    4.013452,
+    69.924419,
+    7.014981,
+    0.89425
+  ],
+  "scalerStds": [
+    2.307136,
+    17.331254,
+    1.734814,
+    0.702276
+  ],
+  "readinessLogistic": {
+    "weights": [
+      2.006465,
+      0.875373,
+      0.421806,
+      -0.024401
+    ],
+    "bias": 0.40491,
+    "testAccuracy": 0.814
+  },
+  "examScoreLinear": {
+    "weights": [
+      13.547812,
+      5.808673,
+      2.60531,
+      -0.044702
+    ],
+    "bias": 62.531065,
+    "testRmseScore": 11.482,
+    "testR2": 0.6331
+  }
+}
