@@ -1,19 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/circular_icon_button.dart';
+import '../../models/exam.dart';
+import '../../services/local_storage_service.dart';
+
 class AddExamScreen extends StatefulWidget {
-  const AddExamScreen({super.key});
+  final Exam? existingExam;
+
+  const AddExamScreen({super.key, this.existingExam});
 
   @override
   State<AddExamScreen> createState() => _AddExamScreenState();
 }
 
 class _AddExamScreenState extends State<AddExamScreen> {
-  static const Color _bgLight = Color(0xFFF8FAFC);
-  static const Color _borderLight = Color(0xFFE2E8F0);
-  static const Color _textPrimary = Color(0xFF0F172A);
-  static const Color _textSecondary = Color(0xFF64748B);
-  static const Color _primaryIndigo = Color(0xFF4F46E5);
-
   static const _subjects = [
     'CS 202 — Algorithms & Complexity',
     'MATH 204 — Linear Algebra',
@@ -27,9 +28,9 @@ class _AddExamScreenState extends State<AddExamScreen> {
     'Fully Prepared (100%)',
   ];
 
-  String _selectedSubject = _subjects[0];
-  String _selectedExamType = _examTypes[0];
-  String _selectedPrepStatus = _prepStatuses[2];
+  late String _selectedSubject;
+  late String _selectedExamType;
+  late String _selectedPrepStatus;
 
   late final TextEditingController _dateController;
   late final TextEditingController _timeController;
@@ -39,10 +40,39 @@ class _AddExamScreenState extends State<AddExamScreen> {
   @override
   void initState() {
     super.initState();
-    _dateController = TextEditingController(text: '12/22/2026');
-    _timeController = TextEditingController(text: '09:00 AM');
-    _durationController = TextEditingController(text: '150');
-    _locationController = TextEditingController();
+    final existing = widget.existingExam;
+    if (existing != null) {
+      _selectedSubject = _subjects.firstWhere(
+        (s) => s.startsWith(existing.courseCode),
+        orElse: () => _subjects[0],
+      );
+      _selectedExamType = _examTypes.contains(existing.examType)
+          ? existing.examType
+          : _examTypes[0];
+      if (existing.preparationProgress >= 0.95) {
+        _selectedPrepStatus = _prepStatuses[3];
+      } else if (existing.preparationProgress >= 0.7) {
+        _selectedPrepStatus = _prepStatuses[2];
+      } else if (existing.preparationProgress >= 0.4) {
+        _selectedPrepStatus = _prepStatuses[1];
+      } else {
+        _selectedPrepStatus = _prepStatuses[0];
+      }
+      _dateController = TextEditingController(text: existing.date);
+      _timeController = TextEditingController(text: existing.startTime);
+      _durationController = TextEditingController(
+        text: existing.durationMinutes.toString(),
+      );
+      _locationController = TextEditingController(text: existing.location);
+    } else {
+      _selectedSubject = _subjects[0];
+      _selectedExamType = _examTypes[0];
+      _selectedPrepStatus = _prepStatuses[2];
+      _dateController = TextEditingController(text: 'Dec 22, 2026');
+      _timeController = TextEditingController(text: '09:00 AM');
+      _durationController = TextEditingController(text: '150');
+      _locationController = TextEditingController();
+    }
   }
 
   @override
@@ -54,7 +84,54 @@ class _AddExamScreenState extends State<AddExamScreen> {
     super.dispose();
   }
 
-  void _saveExam() {
+  double _prepValue() {
+    if (_selectedPrepStatus.contains('100%')) return 1.0;
+    if (_selectedPrepStatus.contains('75%')) return 0.75;
+    if (_selectedPrepStatus.contains('50%')) return 0.50;
+    return 0.0;
+  }
+
+  Future<void> _saveExam() async {
+    final parts = _selectedSubject.split('—');
+    final courseCode = parts.first.trim();
+    final title = parts.length > 1 ? parts[1].trim() : courseCode;
+    final duration = int.tryParse(_durationController.text.trim()) ?? 120;
+    final location = _locationController.text.trim().isEmpty
+        ? 'Main Hall B'
+        : _locationController.text.trim();
+
+    final storage = LocalStorageService.instance;
+    final existing = widget.existingExam;
+    if (existing != null) {
+      await storage.updateExam(
+        existing.copyWith(
+          courseCode: courseCode,
+          examType: _selectedExamType,
+          title: title,
+          date: _dateController.text.trim(),
+          startTime: _timeController.text.trim(),
+          durationMinutes: duration,
+          location: location,
+          preparationProgress: _prepValue(),
+        ),
+      );
+    } else {
+      await storage.addExam(
+        Exam(
+          id: storage.nextId('exm'),
+          courseCode: courseCode,
+          examType: _selectedExamType,
+          title: title,
+          date: _dateController.text.trim(),
+          startTime: _timeController.text.trim(),
+          durationMinutes: duration,
+          location: location,
+          preparationProgress: _prepValue(),
+        ),
+      );
+    }
+
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Examination saved locally')),
     );
@@ -63,40 +140,27 @@ class _AddExamScreenState extends State<AddExamScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isEditing = widget.existingExam != null;
     return Scaffold(
-      backgroundColor: _bgLight,
+      backgroundColor: context.bgColor,
       appBar: AppBar(
-        backgroundColor: _bgLight,
+        backgroundColor: context.bgColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         leadingWidth: 64,
         leading: Padding(
           padding: const EdgeInsets.only(left: 16),
           child: Center(
-            child: InkWell(
-              onTap: () => Navigator.pop(context),
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: _borderLight),
-                ),
-                child: const Icon(
-                  Icons.close_rounded,
-                  color: _textPrimary,
-                  size: 20,
-                ),
-              ),
+            child: CircularIconButton(
+              icon: Icons.close_rounded,
+              onPressed: () => Navigator.pop(context),
             ),
           ),
         ),
-        title: const Text(
-          'Add Examination',
+        title: Text(
+          isEditing ? 'Edit Examination' : 'Add Examination',
           style: TextStyle(
-            color: _textPrimary,
+            color: context.textPrimary,
             fontWeight: FontWeight.bold,
             fontSize: 19.5,
           ),
@@ -112,9 +176,10 @@ class _AddExamScreenState extends State<AddExamScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildLabel('Subject'),
+                    _buildLabel(context, 'Subject'),
                     const SizedBox(height: 8),
                     _buildDropdown(
+                      context: context,
                       value: _selectedSubject,
                       items: _subjects,
                       onChanged: (v) {
@@ -122,9 +187,10 @@ class _AddExamScreenState extends State<AddExamScreen> {
                       },
                     ),
                     const SizedBox(height: 16),
-                    _buildLabel('Exam Type'),
+                    _buildLabel(context, 'Exam Type'),
                     const SizedBox(height: 8),
                     _buildDropdown(
+                      context: context,
                       value: _selectedExamType,
                       items: _examTypes,
                       onChanged: (v) {
@@ -138,9 +204,9 @@ class _AddExamScreenState extends State<AddExamScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildLabel('Exam Date'),
+                              _buildLabel(context, 'Exam Date'),
                               const SizedBox(height: 8),
-                              _buildTextField(_dateController),
+                              _buildTextField(context, _dateController),
                             ],
                           ),
                         ),
@@ -149,9 +215,9 @@ class _AddExamScreenState extends State<AddExamScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildLabel('Start Time'),
+                              _buildLabel(context, 'Start Time'),
                               const SizedBox(height: 8),
-                              _buildTextField(_timeController),
+                              _buildTextField(context, _timeController),
                             ],
                           ),
                         ),
@@ -164,9 +230,10 @@ class _AddExamScreenState extends State<AddExamScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildLabel('Duration (mins)'),
+                              _buildLabel(context, 'Duration (mins)'),
                               const SizedBox(height: 8),
                               _buildTextField(
+                                context,
                                 _durationController,
                                 keyboardType: TextInputType.number,
                               ),
@@ -178,9 +245,10 @@ class _AddExamScreenState extends State<AddExamScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildLabel('Location'),
+                              _buildLabel(context, 'Location'),
                               const SizedBox(height: 8),
                               _buildTextField(
+                                context,
                                 _locationController,
                                 hintText: 'Main Hall B',
                               ),
@@ -190,9 +258,10 @@ class _AddExamScreenState extends State<AddExamScreen> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    _buildLabel('Preparation Status'),
+                    _buildLabel(context, 'Preparation Status'),
                     const SizedBox(height: 8),
                     _buildDropdown(
+                      context: context,
                       value: _selectedPrepStatus,
                       items: _prepStatuses,
                       onChanged: (v) {
@@ -211,7 +280,7 @@ class _AddExamScreenState extends State<AddExamScreen> {
                 child: ElevatedButton(
                   onPressed: _saveExam,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _primaryIndigo,
+                    backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -234,18 +303,19 @@ class _AddExamScreenState extends State<AddExamScreen> {
     );
   }
 
-  static Widget _buildLabel(String text) {
+  static Widget _buildLabel(BuildContext context, String text) {
     return Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 13.5,
         fontWeight: FontWeight.bold,
-        color: _textPrimary,
+        color: context.textPrimary,
       ),
     );
   }
 
   Widget _buildDropdown({
+    required BuildContext context,
     required String value,
     required List<String> items,
     required ValueChanged<String?> onChanged,
@@ -253,21 +323,22 @@ class _AddExamScreenState extends State<AddExamScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.surfaceColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _borderLight),
+        border: Border.all(color: context.borderColor),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: value,
           isExpanded: true,
-          icon: const Icon(
+          dropdownColor: context.surfaceColor,
+          icon: Icon(
             Icons.keyboard_arrow_down_rounded,
-            color: _textSecondary,
+            color: context.textSecondary,
           ),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 15,
-            color: _textPrimary,
+            color: context.textPrimary,
             fontWeight: FontWeight.w500,
           ),
           items: items
@@ -280,6 +351,7 @@ class _AddExamScreenState extends State<AddExamScreen> {
   }
 
   static Widget _buildTextField(
+    BuildContext context,
     TextEditingController controller, {
     String? hintText,
     TextInputType? keyboardType,
@@ -287,31 +359,31 @@ class _AddExamScreenState extends State<AddExamScreen> {
     return TextField(
       controller: controller,
       keyboardType: keyboardType,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 15,
-        color: _textPrimary,
+        color: context.textPrimary,
         fontWeight: FontWeight.w500,
       ),
       decoration: InputDecoration(
         hintText: hintText,
-        hintStyle: const TextStyle(color: _textSecondary, fontSize: 14.5),
+        hintStyle: TextStyle(color: context.textSecondary, fontSize: 14.5),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: context.surfaceColor,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 15,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: _borderLight),
+          borderSide: BorderSide(color: context.borderColor),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: _borderLight),
+          borderSide: BorderSide(color: context.borderColor),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: _primaryIndigo, width: 1.5),
+          borderSide: BorderSide(color: context.primaryColor, width: 1.5),
         ),
       ),
     );

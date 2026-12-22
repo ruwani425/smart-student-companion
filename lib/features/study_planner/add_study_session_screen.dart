@@ -1,5 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/circular_icon_button.dart';
+import '../../models/study_session.dart';
+import '../../services/local_storage_service.dart';
+
 class AddStudySessionScreen extends StatefulWidget {
   const AddStudySessionScreen({super.key});
 
@@ -8,12 +13,6 @@ class AddStudySessionScreen extends StatefulWidget {
 }
 
 class _AddStudySessionScreenState extends State<AddStudySessionScreen> {
-  static const Color _bgLight = Color(0xFFF8FAFC);
-  static const Color _borderLight = Color(0xFFE2E8F0);
-  static const Color _textPrimary = Color(0xFF0F172A);
-  static const Color _textSecondary = Color(0xFF64748B);
-  static const Color _primaryIndigo = Color(0xFF4F46E5);
-
   static const _subjects = [
     'MATH 204 — Linear Algebra',
     'CS 202 — Data Structures',
@@ -46,7 +45,32 @@ class _AddStudySessionScreenState extends State<AddStudySessionScreen> {
     super.dispose();
   }
 
-  void _scheduleSession() {
+  Future<void> _scheduleSession() async {
+    final topic = _topicController.text.trim();
+    if (topic.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a session topic')),
+      );
+      return;
+    }
+
+    final courseCode = _selectedSubject.split('—').first.trim();
+    final mins = int.tryParse(_selectedDuration.split(' ').first) ?? 45;
+    final storage = LocalStorageService.instance;
+
+    await storage.addStudySession(
+      StudySession(
+        id: storage.nextId('ses'),
+        courseCode: courseCode,
+        topic: topic,
+        date: _dateController.text.trim(),
+        startTime: _timeController.text.trim(),
+        targetMinutes: mins,
+        notes: _notesController.text.trim(),
+      ),
+    );
+
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Study session scheduled locally')),
     );
@@ -56,39 +80,25 @@ class _AddStudySessionScreenState extends State<AddStudySessionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _bgLight,
+      backgroundColor: context.bgColor,
       appBar: AppBar(
-        backgroundColor: _bgLight,
+        backgroundColor: context.bgColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         leadingWidth: 64,
         leading: Padding(
           padding: const EdgeInsets.only(left: 16),
           child: Center(
-            child: InkWell(
-              onTap: () => Navigator.pop(context),
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: _borderLight),
-                ),
-                child: const Icon(
-                  Icons.close_rounded,
-                  color: _textPrimary,
-                  size: 20,
-                ),
-              ),
+            child: CircularIconButton(
+              icon: Icons.close_rounded,
+              onPressed: () => Navigator.pop(context),
             ),
           ),
         ),
-        title: const Text(
+        title: Text(
           'Add Study Session',
           style: TextStyle(
-            color: _textPrimary,
+            color: context.textPrimary,
             fontWeight: FontWeight.bold,
             fontSize: 19.5,
           ),
@@ -104,7 +114,7 @@ class _AddStudySessionScreenState extends State<AddStudySessionScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildLabel('Subject'),
+                    _buildLabel(context, 'Subject'),
                     const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -112,21 +122,22 @@ class _AddStudySessionScreenState extends State<AddStudySessionScreen> {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.surfaceColor,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: _borderLight),
+                        border: Border.all(color: context.borderColor),
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
                           value: _selectedSubject,
                           isExpanded: true,
-                          icon: const Icon(
+                          dropdownColor: context.surfaceColor,
+                          icon: Icon(
                             Icons.keyboard_arrow_down_rounded,
-                            color: _textSecondary,
+                            color: context.textSecondary,
                           ),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
-                            color: _textPrimary,
+                            color: context.textPrimary,
                             fontWeight: FontWeight.w500,
                           ),
                           items: _subjects
@@ -146,9 +157,10 @@ class _AddStudySessionScreenState extends State<AddStudySessionScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    _buildLabel('Session Topic'),
+                    _buildLabel(context, 'Session Topic'),
                     const SizedBox(height: 8),
                     _buildTextField(
+                      context,
                       _topicController,
                       hintText: 'e.g., Eigenvalues & Problem Set 4',
                     ),
@@ -159,9 +171,9 @@ class _AddStudySessionScreenState extends State<AddStudySessionScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildLabel('Date'),
+                              _buildLabel(context, 'Date'),
                               const SizedBox(height: 8),
-                              _buildTextField(_dateController),
+                              _buildTextField(context, _dateController),
                             ],
                           ),
                         ),
@@ -170,16 +182,16 @@ class _AddStudySessionScreenState extends State<AddStudySessionScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildLabel('Start Time'),
+                              _buildLabel(context, 'Start Time'),
                               const SizedBox(height: 8),
-                              _buildTextField(_timeController),
+                              _buildTextField(context, _timeController),
                             ],
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 16),
-                    _buildLabel('Target Duration'),
+                    _buildLabel(context, 'Target Duration'),
                     const SizedBox(height: 8),
                     Row(
                       children: [
@@ -191,37 +203,37 @@ class _AddStudySessionScreenState extends State<AddStudySessionScreen> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    _buildLabel('Study Goal Notes'),
+                    _buildLabel(context, 'Study Goal Notes'),
                     const SizedBox(height: 8),
                     TextField(
                       controller: _notesController,
                       maxLines: 3,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14.5,
-                        color: _textPrimary,
+                        color: context.textPrimary,
                         height: 1.45,
                       ),
                       decoration: InputDecoration(
                         hintText: 'What do you want to finish in this session?',
-                        hintStyle: const TextStyle(
-                          color: _textSecondary,
+                        hintStyle: TextStyle(
+                          color: context.textSecondary,
                           fontSize: 14,
                         ),
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: context.surfaceColor,
                         contentPadding: const EdgeInsets.all(16),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(20),
-                          borderSide: const BorderSide(color: _borderLight),
+                          borderSide: BorderSide(color: context.borderColor),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(20),
-                          borderSide: const BorderSide(color: _borderLight),
+                          borderSide: BorderSide(color: context.borderColor),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(20),
-                          borderSide: const BorderSide(
-                            color: _primaryIndigo,
+                          borderSide: BorderSide(
+                            color: context.primaryColor,
                             width: 1.5,
                           ),
                         ),
@@ -239,7 +251,7 @@ class _AddStudySessionScreenState extends State<AddStudySessionScreen> {
                 child: ElevatedButton(
                   onPressed: _scheduleSession,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _primaryIndigo,
+                    backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -262,64 +274,72 @@ class _AddStudySessionScreenState extends State<AddStudySessionScreen> {
     );
   }
 
-  static Widget _buildLabel(String text) {
+  static Widget _buildLabel(BuildContext context, String text) {
     return Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 13.5,
         fontWeight: FontWeight.bold,
-        color: _textPrimary,
+        color: context.textPrimary,
       ),
     );
   }
 
   static Widget _buildTextField(
+    BuildContext context,
     TextEditingController controller, {
     String? hintText,
   }) {
     return TextField(
       controller: controller,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 15,
-        color: _textPrimary,
+        color: context.textPrimary,
         fontWeight: FontWeight.w500,
       ),
       decoration: InputDecoration(
         hintText: hintText,
-        hintStyle: const TextStyle(color: _textSecondary, fontSize: 14.5),
+        hintStyle: TextStyle(color: context.textSecondary, fontSize: 14.5),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: context.surfaceColor,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 15,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: _borderLight),
+          borderSide: BorderSide(color: context.borderColor),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: _borderLight),
+          borderSide: BorderSide(color: context.borderColor),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: _primaryIndigo, width: 1.5),
+          borderSide: BorderSide(color: context.primaryColor, width: 1.5),
         ),
       ),
     );
   }
 
   Widget _buildDurationButton(String label) {
+    final isDark = context.isDark;
     final isSelected = _selectedDuration == label;
     return GestureDetector(
       onTap: () => setState(() => _selectedDuration = label),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 13),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFE0DCFF) : Colors.white,
+          color: isSelected
+              ? (isDark
+                    ? AppColors.primaryLight.withValues(alpha: 0.22)
+                    : AppColors.primarySoft)
+              : context.surfaceColor,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: isSelected ? const Color(0xFF818CF8) : _borderLight,
+            color: isSelected
+                ? (isDark ? AppColors.primaryLight : const Color(0xFF818CF8))
+                : context.borderColor,
             width: isSelected ? 1.4 : 1,
           ),
         ),
@@ -327,7 +347,9 @@ class _AddStudySessionScreenState extends State<AddStudySessionScreen> {
           child: Text(
             label,
             style: TextStyle(
-              color: isSelected ? const Color(0xFF1E1B4B) : _textPrimary,
+              color: isSelected
+                  ? (isDark ? AppColors.primaryLight : AppColors.primaryDark)
+                  : context.textPrimary,
               fontWeight: FontWeight.bold,
               fontSize: 14,
             ),

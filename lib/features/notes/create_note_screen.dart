@@ -1,22 +1,32 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/circular_icon_button.dart';
+import '../../models/note.dart';
+import '../../services/local_storage_service.dart';
+
 class CreateNoteScreen extends StatefulWidget {
-  const CreateNoteScreen({super.key});
+  final Note? existingNote;
+
+  const CreateNoteScreen({super.key, this.existingNote});
 
   @override
   State<CreateNoteScreen> createState() => _CreateNoteScreenState();
 }
 
 class _CreateNoteScreenState extends State<CreateNoteScreen> {
-  static const Color _bgLight = Color(0xFFF8FAFC);
-  static const Color _borderLight = Color(0xFFE2E8F0);
-  static const Color _textPrimary = Color(0xFF0F172A);
-  static const Color _textSecondary = Color(0xFF64748B);
-  static const Color _primaryIndigo = Color(0xFF4F46E5);
+  late final TextEditingController _titleController;
+  late final TextEditingController _contentController;
+  late bool _isPinned;
 
-  final TextEditingController _titleController = TextEditingController();
-  final TextEditingController _contentController = TextEditingController();
-  bool _isPinned = true;
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existingNote;
+    _titleController = TextEditingController(text: existing?.title ?? '');
+    _contentController = TextEditingController(text: existing?.content ?? '');
+    _isPinned = existing?.isPinned ?? true;
+  }
 
   @override
   void dispose() {
@@ -25,7 +35,42 @@ class _CreateNoteScreenState extends State<CreateNoteScreen> {
     super.dispose();
   }
 
-  void _saveNote() {
+  Future<void> _saveNote() async {
+    final title = _titleController.text.trim();
+    if (title.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a note title')),
+      );
+      return;
+    }
+
+    final content = _contentController.text.trim();
+    final storage = LocalStorageService.instance;
+    final existing = widget.existingNote;
+
+    if (existing != null) {
+      await storage.updateNote(
+        existing.copyWith(
+          title: title,
+          content: content,
+          updatedAt: 'Updated Today',
+          isPinned: _isPinned,
+        ),
+      );
+    } else {
+      await storage.addNote(
+        Note(
+          id: storage.nextId('note'),
+          courseCode: 'CS 202',
+          title: title,
+          content: content,
+          updatedAt: 'Updated Today',
+          isPinned: _isPinned,
+        ),
+      );
+    }
+
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Note saved locally')),
     );
@@ -34,40 +79,28 @@ class _CreateNoteScreenState extends State<CreateNoteScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final isEditing = widget.existingNote != null;
     return Scaffold(
-      backgroundColor: _bgLight,
+      backgroundColor: context.bgColor,
       appBar: AppBar(
-        backgroundColor: _bgLight,
+        backgroundColor: context.bgColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         leadingWidth: 64,
         leading: Padding(
           padding: const EdgeInsets.only(left: 16),
           child: Center(
-            child: InkWell(
-              onTap: () => Navigator.pop(context),
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: _borderLight),
-                ),
-                child: const Icon(
-                  Icons.arrow_back_rounded,
-                  color: _textPrimary,
-                  size: 20,
-                ),
-              ),
+            child: CircularIconButton(
+              icon: Icons.arrow_back_rounded,
+              onPressed: () => Navigator.pop(context),
             ),
           ),
         ),
-        title: const Text(
-          'Create Note',
+        title: Text(
+          isEditing ? 'Edit Note' : 'Create Note',
           style: TextStyle(
-            color: _textPrimary,
+            color: context.textPrimary,
             fontWeight: FontWeight.bold,
             fontSize: 19,
           ),
@@ -77,29 +110,25 @@ class _CreateNoteScreenState extends State<CreateNoteScreen> {
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Center(
-              child: InkWell(
-                onTap: () => setState(() => _isPinned = !_isPinned),
-                borderRadius: BorderRadius.circular(20),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: _isPinned ? const Color(0xFFE0DCFF) : Colors.white,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: _isPinned
-                          ? const Color(0xFFE0DCFF)
-                          : _borderLight,
-                    ),
-                  ),
-                  child: Icon(
-                    _isPinned
-                        ? Icons.push_pin_rounded
-                        : Icons.push_pin_outlined,
-                    color: const Color(0xFF1E1B4B),
-                    size: 19,
-                  ),
-                ),
+              child: CircularIconButton(
+                icon: _isPinned
+                    ? Icons.push_pin_rounded
+                    : Icons.push_pin_outlined,
+                onPressed: () => setState(() => _isPinned = !_isPinned),
+                backgroundColor: _isPinned
+                    ? (isDark
+                          ? AppColors.primaryLight.withValues(alpha: 0.22)
+                          : AppColors.primarySoft)
+                    : context.surfaceColor,
+                borderColor: _isPinned
+                    ? (isDark
+                          ? AppColors.primaryLight.withValues(alpha: 0.35)
+                          : AppColors.primarySoft)
+                    : context.borderColor,
+                iconColor: _isPinned
+                    ? (isDark ? AppColors.primaryLight : AppColors.primaryDark)
+                    : context.textPrimary,
+                iconSize: 19,
               ),
             ),
           ),
@@ -122,23 +151,27 @@ class _CreateNoteScreenState extends State<CreateNoteScreen> {
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF3E8FF),
+                            color: isDark
+                                ? AppColors.accentPurple.withValues(alpha: 0.22)
+                                : AppColors.accentPurpleSoft,
                             borderRadius: BorderRadius.circular(20),
                           ),
-                          child: const Text(
+                          child: Text(
                             'CS 202 • Data Structures',
                             style: TextStyle(
-                              color: Color(0xFF581C87),
+                              color: isDark
+                                  ? const Color(0xFFD8B4FE)
+                                  : const Color(0xFF581C87),
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                         ),
                         const SizedBox(width: 12),
-                        const Text(
+                        Text(
                           'Saved locally',
                           style: TextStyle(
-                            color: _textSecondary,
+                            color: context.textSecondary,
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
                           ),
@@ -146,91 +179,91 @@ class _CreateNoteScreenState extends State<CreateNoteScreen> {
                       ],
                     ),
                     const SizedBox(height: 22),
-                    const Text(
+                    Text(
                       'Note Title',
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.bold,
-                        color: _textPrimary,
+                        color: context.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 8),
                     TextField(
                       controller: _titleController,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
-                        color: _textPrimary,
+                        color: context.textPrimary,
                         fontWeight: FontWeight.w500,
                       ),
                       decoration: InputDecoration(
                         hintText: 'e.g., Dijkstra vs Bellman-Ford',
-                        hintStyle: const TextStyle(
-                          color: _textSecondary,
+                        hintStyle: TextStyle(
+                          color: context.textSecondary,
                           fontSize: 14.5,
                         ),
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: context.surfaceColor,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 15,
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(18),
-                          borderSide: const BorderSide(color: _borderLight),
+                          borderSide: BorderSide(color: context.borderColor),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(18),
-                          borderSide: const BorderSide(color: _borderLight),
+                          borderSide: BorderSide(color: context.borderColor),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(18),
-                          borderSide: const BorderSide(
-                            color: _primaryIndigo,
+                          borderSide: BorderSide(
+                            color: context.primaryColor,
                             width: 1.5,
                           ),
                         ),
                       ),
                     ),
                     const SizedBox(height: 20),
-                    const Text(
+                    Text(
                       'Content',
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.bold,
-                        color: _textPrimary,
+                        color: context.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 8),
                     TextField(
                       controller: _contentController,
                       maxLines: 9,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14.5,
-                        color: _textPrimary,
+                        color: context.textPrimary,
                         height: 1.5,
                       ),
                       decoration: InputDecoration(
                         hintText:
                             'Write key definitions, formulas, or lecture takeaways...',
-                        hintStyle: const TextStyle(
-                          color: _textSecondary,
+                        hintStyle: TextStyle(
+                          color: context.textSecondary,
                           fontSize: 14.5,
                         ),
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: context.surfaceColor,
                         contentPadding: const EdgeInsets.all(16),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(18),
-                          borderSide: const BorderSide(color: _borderLight),
+                          borderSide: BorderSide(color: context.borderColor),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(18),
-                          borderSide: const BorderSide(color: _borderLight),
+                          borderSide: BorderSide(color: context.borderColor),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(18),
-                          borderSide: const BorderSide(
-                            color: _primaryIndigo,
+                          borderSide: BorderSide(
+                            color: context.primaryColor,
                             width: 1.5,
                           ),
                         ),
@@ -248,7 +281,7 @@ class _CreateNoteScreenState extends State<CreateNoteScreen> {
                 child: ElevatedButton(
                   onPressed: _saveNote,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _primaryIndigo,
+                    backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(

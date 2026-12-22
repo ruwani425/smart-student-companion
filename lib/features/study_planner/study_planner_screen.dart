@@ -1,22 +1,50 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/circular_icon_button.dart';
+import '../../models/study_session.dart';
+import '../../services/local_storage_service.dart';
+
 class StudyPlannerScreen extends StatefulWidget {
-  const StudyPlannerScreen({super.key});
+  final String? sessionId;
+
+  const StudyPlannerScreen({super.key, this.sessionId});
 
   @override
   State<StudyPlannerScreen> createState() => _StudyPlannerScreenState();
 }
 
 class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
-  static const int _goalSeconds = 45 * 60;
-  static const Color _primaryIndigo = Color(0xFF4F46E5);
-  static const Color _textPrimary = Color(0xFF0F172A);
-  static const Color _textSecondary = Color(0xFF64748B);
-
-  int _remainingSeconds = 24 * 60 + 35;
+  late int _goalSeconds;
+  late int _remainingSeconds;
   Timer? _timer;
+  StudySession? _session;
+
+  @override
+  void initState() {
+    super.initState();
+    final storage = LocalStorageService.instance;
+    if (widget.sessionId != null) {
+      for (final s in storage.studySessions) {
+        if (s.id == widget.sessionId) {
+          _session = s;
+          break;
+        }
+      }
+    }
+    if (_session != null) {
+      _goalSeconds = _session!.targetMinutes * 60;
+      _remainingSeconds = _session!.id == 's1'
+          ? 24 * 60 + 35
+          : _goalSeconds;
+    } else {
+      _goalSeconds = 45 * 60;
+      _remainingSeconds = 24 * 60 + 35;
+    }
+  }
 
   @override
   void dispose() {
@@ -26,6 +54,7 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
 
   void _startTimer() {
     if (_timer != null && _timer!.isActive) return;
+    HapticFeedback.selectionClick();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (_remainingSeconds <= 0) {
         _timer?.cancel();
@@ -38,6 +67,7 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
   }
 
   void _pauseTimer() {
+    HapticFeedback.selectionClick();
     _timer?.cancel();
     setState(() {});
   }
@@ -50,50 +80,47 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
     final elapsedSeconds = _goalSeconds - _remainingSeconds;
     final progress = (elapsedSeconds / _goalSeconds).clamp(0.0, 1.0);
     final percentText = '${(progress * 100).round()}%';
 
+    final courseTitle = _session != null
+        ? '${_session!.courseCode} • Linear Algebra'
+        : 'MATH 204 • Linear Algebra';
+    final topic = _session != null && _session!.id != 's1'
+        ? _session!.topic
+        : 'Eigenvalues Practice';
+    final goalMinutes = _goalSeconds ~/ 60;
+
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: isDark ? context.bgColor : Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: isDark ? context.bgColor : Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
         leadingWidth: 64,
         leading: Padding(
           padding: const EdgeInsets.only(left: 16),
           child: Center(
-            child: InkWell(
-              onTap: () => Navigator.pop(context),
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: const Icon(
-                  Icons.arrow_back_rounded,
-                  color: _textPrimary,
-                  size: 20,
-                ),
-              ),
+            child: CircularIconButton(
+              icon: Icons.arrow_back_rounded,
+              onPressed: () => Navigator.pop(context),
             ),
           ),
         ),
         title: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           decoration: BoxDecoration(
-            color: const Color(0xFFF5E8FF),
+            color: isDark
+                ? AppColors.accentPurple.withValues(alpha: 0.22)
+                : const Color(0xFFF5E8FF),
             borderRadius: BorderRadius.circular(20),
           ),
-          child: const Text(
+          child: Text(
             'Focus Mode',
             style: TextStyle(
-              color: Color(0xFF6D28D9),
+              color: isDark ? const Color(0xFFD8B4FE) : const Color(0xFF6D28D9),
               fontSize: 13,
               fontWeight: FontWeight.bold,
             ),
@@ -112,21 +139,21 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text(
-                          'MATH 204 • Linear Algebra',
+                        Text(
+                          courseTitle,
                           style: TextStyle(
-                            color: _primaryIndigo,
+                            color: context.primaryColor,
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
-                          'Eigenvalues Practice',
+                        Text(
+                          topic,
                           style: TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
-                            color: _textPrimary,
+                            color: context.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 32),
@@ -139,9 +166,17 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
                               child: CircularProgressIndicator(
                                 value: 1.0,
                                 strokeWidth: 10,
-                                backgroundColor: const Color(0xFFE0DCFF),
-                                valueColor: const AlwaysStoppedAnimation<Color>(
-                                  Color(0xFFE0DCFF),
+                                backgroundColor: isDark
+                                    ? AppColors.primaryLight.withValues(
+                                        alpha: 0.2,
+                                      )
+                                    : AppColors.primarySoft,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  isDark
+                                      ? AppColors.primaryLight.withValues(
+                                          alpha: 0.25,
+                                        )
+                                      : AppColors.primarySoft,
                                 ),
                               ),
                             ),
@@ -150,19 +185,19 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
                               children: [
                                 Text(
                                   _formatDuration(_remainingSeconds),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 38,
                                     fontWeight: FontWeight.bold,
-                                    color: _textPrimary,
+                                    color: context.textPrimary,
                                     letterSpacing: 1.5,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
-                                const Text(
-                                  'of 45:00 goal',
+                                Text(
+                                  'of $goalMinutes:00 goal',
                                   style: TextStyle(
                                     fontSize: 13.5,
-                                    color: _textSecondary,
+                                    color: context.textSecondary,
                                   ),
                                 ),
                               ],
@@ -173,19 +208,19 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
+                            Text(
                               'Session Progress',
                               style: TextStyle(
                                 fontSize: 13.5,
-                                color: _textSecondary,
+                                color: context.textSecondary,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
                             Text(
                               percentText,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13.5,
-                                color: _textSecondary,
+                                color: context.textSecondary,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -197,9 +232,9 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
                           child: LinearProgressIndicator(
                             value: progress,
                             minHeight: 8,
-                            backgroundColor: const Color(0xFFF1F5F9),
-                            valueColor: const AlwaysStoppedAnimation<Color>(
-                              _primaryIndigo,
+                            backgroundColor: context.dividerColor,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              context.primaryColor,
                             ),
                           ),
                         ),
@@ -216,22 +251,22 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
                       height: 52,
                       child: OutlinedButton.icon(
                         onPressed: _pauseTimer,
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.pause_rounded,
-                          color: _textPrimary,
+                          color: context.textPrimary,
                           size: 18,
                         ),
-                        label: const Text(
+                        label: Text(
                           'Pause',
                           style: TextStyle(
-                            color: _textPrimary,
+                            color: context.textPrimary,
                             fontWeight: FontWeight.bold,
                             fontSize: 15.5,
                           ),
                         ),
                         style: OutlinedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          side: const BorderSide(color: Color(0xFFE2E8F0)),
+                          backgroundColor: context.surfaceColor,
+                          side: BorderSide(color: context.borderColor),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
@@ -259,7 +294,7 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
                           ),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: _primaryIndigo,
+                          backgroundColor: AppColors.primary,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
@@ -275,25 +310,37 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
                 width: double.infinity,
                 height: 52,
                 child: ElevatedButton.icon(
-                  onPressed: () {
+                  onPressed: () async {
                     _timer?.cancel();
-                    Navigator.pop(context);
+                    HapticFeedback.mediumImpact();
+                    if (_session != null) {
+                      await LocalStorageService.instance.completeStudySession(
+                        _session!.id,
+                      );
+                    }
+                    if (context.mounted) Navigator.pop(context);
                   },
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.stop_circle_outlined,
-                    color: Color(0xFF991B1B),
+                    color: isDark
+                        ? const Color(0xFFFCA5A5)
+                        : AppColors.dangerDark,
                     size: 18,
                   ),
-                  label: const Text(
+                  label: Text(
                     'End Session',
                     style: TextStyle(
-                      color: Color(0xFF991B1B),
+                      color: isDark
+                          ? const Color(0xFFFCA5A5)
+                          : AppColors.dangerDark,
                       fontWeight: FontWeight.bold,
                       fontSize: 15.5,
                     ),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFEECEC),
+                    backgroundColor: isDark
+                        ? AppColors.danger.withValues(alpha: 0.2)
+                        : AppColors.dangerSurface,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
