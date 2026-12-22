@@ -1,19 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/circular_icon_button.dart';
+import '../../models/lecture.dart';
+import '../../services/local_storage_service.dart';
+
 class AddLectureScreen extends StatefulWidget {
-  const AddLectureScreen({super.key});
+  final Lecture? existingLecture;
+
+  const AddLectureScreen({super.key, this.existingLecture});
 
   @override
   State<AddLectureScreen> createState() => _AddLectureScreenState();
 }
 
 class _AddLectureScreenState extends State<AddLectureScreen> {
-  static const Color _bgLight = Color(0xFFF8FAFC);
-  static const Color _borderLight = Color(0xFFE2E8F0);
-  static const Color _textPrimary = Color(0xFF0F172A);
-  static const Color _textSecondary = Color(0xFF64748B);
-  static const Color _primaryIndigo = Color(0xFF4F46E5);
-
   static const _days = [
     'Monday',
     'Tuesday',
@@ -24,7 +25,7 @@ class _AddLectureScreenState extends State<AddLectureScreen> {
     'Sunday',
   ];
 
-  String _selectedDay = 'Friday';
+  late String _selectedDay;
 
   late final TextEditingController _subjectController;
   late final TextEditingController _titleController;
@@ -37,15 +38,29 @@ class _AddLectureScreenState extends State<AddLectureScreen> {
   @override
   void initState() {
     super.initState();
-    _subjectController = TextEditingController(
-      text: 'CS 202 — Data Structures',
-    );
-    _titleController = TextEditingController();
-    _startTimeController = TextEditingController(text: '10:00 AM');
-    _endTimeController = TextEditingController(text: '11:30 AM');
-    _locationController = TextEditingController();
-    _lecturerController = TextEditingController();
-    _descriptionController = TextEditingController();
+    final existing = widget.existingLecture;
+    if (existing != null) {
+      _selectedDay =
+          _days.contains(existing.dayOfWeek) ? existing.dayOfWeek : 'Friday';
+      _subjectController = TextEditingController(text: existing.code);
+      _titleController = TextEditingController(text: existing.title);
+      _startTimeController = TextEditingController(text: existing.startTime);
+      _endTimeController = TextEditingController(text: existing.endTime);
+      _locationController = TextEditingController(text: existing.location);
+      _lecturerController = TextEditingController(text: existing.lecturer);
+      _descriptionController = TextEditingController(text: existing.description);
+    } else {
+      _selectedDay = 'Friday';
+      _subjectController = TextEditingController(
+        text: 'CS 202 — Data Structures',
+      );
+      _titleController = TextEditingController();
+      _startTimeController = TextEditingController(text: '10:00 AM');
+      _endTimeController = TextEditingController(text: '11:30 AM');
+      _locationController = TextEditingController();
+      _lecturerController = TextEditingController();
+      _descriptionController = TextEditingController();
+    }
   }
 
   @override
@@ -60,7 +75,55 @@ class _AddLectureScreenState extends State<AddLectureScreen> {
     super.dispose();
   }
 
-  void _saveLecture() {
+  Future<void> _saveLecture() async {
+    final title = _titleController.text.trim();
+    if (title.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a lecture title')),
+      );
+      return;
+    }
+
+    final code = _subjectController.text.split('—').first.trim();
+    final location = _locationController.text.trim().isEmpty
+        ? 'Main Hall'
+        : _locationController.text.trim();
+    final lecturer = _lecturerController.text.trim().isEmpty
+        ? 'Course Instructor'
+        : _lecturerController.text.trim();
+
+    final storage = LocalStorageService.instance;
+    final existing = widget.existingLecture;
+    if (existing != null) {
+      await storage.updateLecture(
+        existing.copyWith(
+          code: code,
+          title: title,
+          dayOfWeek: _selectedDay,
+          startTime: _startTimeController.text.trim(),
+          endTime: _endTimeController.text.trim(),
+          location: location,
+          lecturer: lecturer,
+          description: _descriptionController.text.trim(),
+        ),
+      );
+    } else {
+      await storage.addLecture(
+        Lecture(
+          id: storage.nextId('lec'),
+          code: code,
+          title: title,
+          dayOfWeek: _selectedDay,
+          startTime: _startTimeController.text.trim(),
+          endTime: _endTimeController.text.trim(),
+          location: location,
+          lecturer: lecturer,
+          description: _descriptionController.text.trim(),
+        ),
+      );
+    }
+
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Lecture saved locally')),
     );
@@ -69,40 +132,27 @@ class _AddLectureScreenState extends State<AddLectureScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isEditing = widget.existingLecture != null;
     return Scaffold(
-      backgroundColor: _bgLight,
+      backgroundColor: context.bgColor,
       appBar: AppBar(
-        backgroundColor: _bgLight,
+        backgroundColor: context.bgColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         leadingWidth: 64,
         leading: Padding(
           padding: const EdgeInsets.only(left: 16),
           child: Center(
-            child: InkWell(
-              onTap: () => Navigator.pop(context),
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: _borderLight),
-                ),
-                child: const Icon(
-                  Icons.close_rounded,
-                  color: _textPrimary,
-                  size: 20,
-                ),
-              ),
+            child: CircularIconButton(
+              icon: Icons.close_rounded,
+              onPressed: () => Navigator.pop(context),
             ),
           ),
         ),
-        title: const Text(
-          'Add Lecture',
+        title: Text(
+          isEditing ? 'Edit Lecture' : 'Add Lecture',
           style: TextStyle(
-            color: _textPrimary,
+            color: context.textPrimary,
             fontWeight: FontWeight.bold,
             fontSize: 19.5,
           ),
@@ -118,18 +168,19 @@ class _AddLectureScreenState extends State<AddLectureScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildLabel('Subject Name'),
+                    _buildLabel(context, 'Subject Name'),
                     const SizedBox(height: 8),
-                    _buildTextField(_subjectController),
+                    _buildTextField(context, _subjectController),
                     const SizedBox(height: 16),
-                    _buildLabel('Lecture Title'),
+                    _buildLabel(context, 'Lecture Title'),
                     const SizedBox(height: 8),
                     _buildTextField(
+                      context,
                       _titleController,
                       hintText: 'e.g., Balanced Search Trees',
                     ),
                     const SizedBox(height: 16),
-                    _buildLabel('Day of Week'),
+                    _buildLabel(context, 'Day of Week'),
                     const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -137,21 +188,22 @@ class _AddLectureScreenState extends State<AddLectureScreen> {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.surfaceColor,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: _borderLight),
+                        border: Border.all(color: context.borderColor),
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
                           value: _selectedDay,
+                          dropdownColor: context.surfaceColor,
                           isExpanded: true,
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.keyboard_arrow_down_rounded,
-                            color: _textSecondary,
+                            color: context.textSecondary,
                           ),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
-                            color: _textPrimary,
+                            color: context.textPrimary,
                             fontWeight: FontWeight.w500,
                           ),
                           items: _days
@@ -177,9 +229,9 @@ class _AddLectureScreenState extends State<AddLectureScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildLabel('Start Time'),
+                              _buildLabel(context, 'Start Time'),
                               const SizedBox(height: 8),
-                              _buildTextField(_startTimeController),
+                              _buildTextField(context, _startTimeController),
                             ],
                           ),
                         ),
@@ -188,60 +240,62 @@ class _AddLectureScreenState extends State<AddLectureScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildLabel('End Time'),
+                              _buildLabel(context, 'End Time'),
                               const SizedBox(height: 8),
-                              _buildTextField(_endTimeController),
+                              _buildTextField(context, _endTimeController),
                             ],
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 16),
-                    _buildLabel('Location'),
+                    _buildLabel(context, 'Location'),
                     const SizedBox(height: 8),
                     _buildTextField(
+                      context,
                       _locationController,
                       hintText: 'e.g., Engineering Hall, Room 304',
                     ),
                     const SizedBox(height: 16),
-                    _buildLabel('Lecturer Name'),
+                    _buildLabel(context, 'Lecturer Name'),
                     const SizedBox(height: 8),
                     _buildTextField(
+                      context,
                       _lecturerController,
                       hintText: 'e.g., Prof. Sarah Jenkins',
                     ),
                     const SizedBox(height: 16),
-                    _buildLabel('Description (Optional)'),
+                    _buildLabel(context, 'Description (Optional)'),
                     const SizedBox(height: 8),
                     TextField(
                       controller: _descriptionController,
                       maxLines: 3,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14.5,
-                        color: _textPrimary,
+                        color: context.textPrimary,
                         height: 1.45,
                       ),
                       decoration: InputDecoration(
                         hintText: 'Room notes or syllabus topics...',
-                        hintStyle: const TextStyle(
-                          color: _textSecondary,
+                        hintStyle: TextStyle(
+                          color: context.textSecondary,
                           fontSize: 14,
                         ),
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: context.surfaceColor,
                         contentPadding: const EdgeInsets.all(16),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(20),
-                          borderSide: const BorderSide(color: _borderLight),
+                          borderSide: BorderSide(color: context.borderColor),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(20),
-                          borderSide: const BorderSide(color: _borderLight),
+                          borderSide: BorderSide(color: context.borderColor),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(20),
-                          borderSide: const BorderSide(
-                            color: _primaryIndigo,
+                          borderSide: BorderSide(
+                            color: context.primaryColor,
                             width: 1.5,
                           ),
                         ),
@@ -259,7 +313,7 @@ class _AddLectureScreenState extends State<AddLectureScreen> {
                 child: ElevatedButton(
                   onPressed: _saveLecture,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _primaryIndigo,
+                    backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -282,48 +336,49 @@ class _AddLectureScreenState extends State<AddLectureScreen> {
     );
   }
 
-  static Widget _buildLabel(String text) {
+  static Widget _buildLabel(BuildContext context, String text) {
     return Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 13.5,
         fontWeight: FontWeight.bold,
-        color: _textPrimary,
+        color: context.textPrimary,
       ),
     );
   }
 
   static Widget _buildTextField(
+    BuildContext context,
     TextEditingController controller, {
     String? hintText,
   }) {
     return TextField(
       controller: controller,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 15,
-        color: _textPrimary,
+        color: context.textPrimary,
         fontWeight: FontWeight.w500,
       ),
       decoration: InputDecoration(
         hintText: hintText,
-        hintStyle: const TextStyle(color: _textSecondary, fontSize: 14.5),
+        hintStyle: TextStyle(color: context.textSecondary, fontSize: 14.5),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: context.surfaceColor,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 15,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: _borderLight),
+          borderSide: BorderSide(color: context.borderColor),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: _borderLight),
+          borderSide: BorderSide(color: context.borderColor),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: _primaryIndigo, width: 1.5),
+          borderSide: BorderSide(color: context.primaryColor, width: 1.5),
         ),
       ),
     );

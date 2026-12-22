@@ -1,8 +1,14 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/circular_icon_button.dart';
+import '../../models/assignment.dart';
+import '../../services/local_storage_service.dart';
 import 'add_assignment_screen.dart';
 
 class AssignmentDetailsScreen extends StatefulWidget {
+  final String? assignmentId;
   final String courseCode;
   final String title;
   final String description;
@@ -12,6 +18,7 @@ class AssignmentDetailsScreen extends StatefulWidget {
 
   const AssignmentDetailsScreen({
     super.key,
+    this.assignmentId,
     this.courseCode = 'CS 301 • Operating Systems',
     this.title = 'Operating Systems Lab 3: Process Scheduling',
     this.description =
@@ -27,23 +34,31 @@ class AssignmentDetailsScreen extends StatefulWidget {
 }
 
 class _AssignmentDetailsScreenState extends State<AssignmentDetailsScreen> {
-  static const Color _bgLight = Color(0xFFF8FAFC);
-  static const Color _borderLight = Color(0xFFE2E8F0);
-  static const Color _textPrimary = Color(0xFF0F172A);
-  static const Color _textSecondary = Color(0xFF64748B);
-  static const Color _primaryIndigo = Color(0xFF4F46E5);
+  bool _fallbackCompleted = false;
 
-  bool _isCompleted = false;
+  Assignment? _resolveStoredAssignment(LocalStorageService storage) {
+    final id = widget.assignmentId;
+    if (id == null) return null;
+    for (final a in storage.assignments) {
+      if (a.id == id) return a;
+    }
+    return null;
+  }
 
-  Future<void> _confirmDelete() async {
+  Future<void> _confirmDelete(Assignment? stored) async {
+    final title = stored?.title ?? widget.title;
     final confirmed = await showDeleteAssignmentDialog(
       context,
-      assignmentTitle: widget.title,
+      assignmentTitle: title,
       subtaskCount: widget.subtaskCount,
     );
     if (confirmed == true && mounted) {
+      if (stored != null) {
+        await LocalStorageService.instance.deleteAssignment(stored.id);
+      }
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Deleted "${widget.title}"')),
+        SnackBar(content: Text('Deleted "$title"')),
       );
       Navigator.pop(context, true);
     }
@@ -51,341 +66,341 @@ class _AssignmentDetailsScreenState extends State<AssignmentDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _bgLight,
-      appBar: AppBar(
-        backgroundColor: _bgLight,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leadingWidth: 64,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 16),
-          child: Center(
-            child: InkWell(
-              onTap: () => Navigator.pop(context),
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: _borderLight),
+    final storage = LocalStorageService.instance;
+    return ListenableBuilder(
+      listenable: storage,
+      builder: (context, _) {
+        final stored = _resolveStoredAssignment(storage);
+        final courseCode = stored?.courseCode ?? widget.courseCode;
+        final title = stored?.title ?? widget.title;
+        final description = (stored != null && stored.notes.isNotEmpty)
+            ? stored.notes
+            : widget.description;
+        final dueDateText = stored?.dueDate ?? widget.dueDateText;
+        final priority =
+            stored != null ? '${stored.priority} Priority' : widget.priority;
+        final isCompleted = stored?.isCompleted ?? _fallbackCompleted;
+        final statusLabel = isCompleted
+            ? 'Completed'
+            : (stored?.status ?? 'In Progress');
+
+        final isDark = context.isDark;
+        final cardShadow = isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.02),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
                 ),
-                child: const Icon(
-                  Icons.arrow_back_rounded,
-                  color: _textPrimary,
-                  size: 20,
-                ),
-              ),
-            ),
-          ),
-        ),
-        title: const Text(
-          'Assignment Details',
-          style: TextStyle(
-            color: _textPrimary,
-            fontWeight: FontWeight.bold,
-            fontSize: 18.5,
-          ),
-        ),
-        centerTitle: false,
-        actions: [
-          Center(
-            child: InkWell(
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const AddAssignmentScreen()),
-              ),
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: _borderLight),
-                ),
-                child: const Icon(
-                  Icons.edit_outlined,
-                  color: _textPrimary,
-                  size: 19,
+              ];
+
+        return Scaffold(
+          backgroundColor: context.bgColor,
+          appBar: AppBar(
+            backgroundColor: context.bgColor,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            leadingWidth: 64,
+            leading: Padding(
+              padding: const EdgeInsets.only(left: 16),
+              child: Center(
+                child: CircularIconButton(
+                  icon: Icons.arrow_back_rounded,
+                  onPressed: () => Navigator.pop(context),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Center(
-              child: InkWell(
-                onTap: _confirmDelete,
-                borderRadius: BorderRadius.circular(20),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFEE2E2),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.delete_outline_rounded,
-                    color: Color(0xFF991B1B),
-                    size: 20,
+            title: Text(
+              'Assignment Details',
+              style: TextStyle(
+                color: context.textPrimary,
+                fontWeight: FontWeight.bold,
+                fontSize: 18.5,
+              ),
+            ),
+            centerTitle: false,
+            actions: [
+              Center(
+                child: CircularIconButton(
+                  icon: Icons.edit_outlined,
+                  iconSize: 19,
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          AddAssignmentScreen(existingAssignment: stored),
+                    ),
                   ),
                 ),
               ),
-            ),
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: Center(
+                  child: CircularIconButton(
+                    icon: Icons.delete_outline_rounded,
+                    backgroundColor: isDark
+                        ? AppColors.dangerDark.withValues(alpha: 0.25)
+                        : AppColors.dangerSoft,
+                    borderColor: isDark
+                        ? AppColors.dangerDark
+                        : AppColors.dangerSoft,
+                    iconColor: isDark
+                        ? const Color(0xFFFCA5A5)
+                        : AppColors.dangerDark,
+                    onPressed: () => _confirmDelete(stored),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: _borderLight),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.02),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
+          body: SafeArea(
+            child: Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(20.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: context.surfaceColor,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: context.borderColor),
+                            boxShadow: cardShadow,
                           ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Flexible(
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 5,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFECEBFF),
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Text(
-                                    widget.courseCode,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Color(0xFF3730A3),
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Flexible(
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isDark
+                                            ? AppColors.primaryLight
+                                                .withValues(alpha: 0.2)
+                                            : const Color(0xFFECEBFF),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(
+                                        courseCode,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: isDark
+                                              ? AppColors.primaryLight
+                                              : const Color(0xFF3730A3),
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
                                     ),
                                   ),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isCompleted
+                                          ? AppColors.successSoft
+                                          : AppColors.warningSoft,
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text(
+                                      statusLabel,
+                                      style: TextStyle(
+                                        color: isCompleted
+                                            ? AppColors.successDark
+                                            : AppColors.warningDark,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                title,
+                                style: TextStyle(
+                                  fontSize: 21,
+                                  fontWeight: FontWeight.bold,
+                                  color: context.textPrimary,
+                                  height: 1.25,
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: _isCompleted
-                                      ? const Color(0xFFDCFCE7)
-                                      : const Color(0xFFFEF3C7),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  _isCompleted ? 'Completed' : 'In Progress',
-                                  style: TextStyle(
-                                    color: _isCompleted
-                                        ? const Color(0xFF166534)
-                                        : const Color(0xFF92400E),
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                              const SizedBox(height: 12),
+                              Text(
+                                description,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: context.textSecondary,
+                                  height: 1.5,
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 16),
-                          Text(
-                            widget.title,
-                            style: const TextStyle(
-                              fontSize: 21,
-                              fontWeight: FontWeight.bold,
-                              color: _textPrimary,
-                              height: 1.25,
-                            ),
+                        ),
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: context.surfaceColor,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: context.borderColor),
+                            boxShadow: cardShadow,
                           ),
-                          const SizedBox(height: 12),
-                          Text(
-                            widget.description,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: _textSecondary,
-                              height: 1.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: _borderLight),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.02),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Due Date',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    color: _textSecondary,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Due Date',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        color: context.textSecondary,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      dueDateText,
+                                      style: TextStyle(
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: context.textPrimary,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  widget.dueDateText,
-                                  style: const TextStyle(
-                                    fontSize: 15.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: _textPrimary,
-                                  ),
+                              ),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Priority Level',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        color: context.textSecondary,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      priority,
+                                      style: TextStyle(
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDark
+                                            ? const Color(0xFFFBBF24)
+                                            : const Color(0xFF78350F),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Priority Level',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    color: _textSecondary,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                        ),
+                        const SizedBox(height: 16),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: context.surfaceColor,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: context.borderColor),
+                            boxShadow: cardShadow,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Attached Notes',
+                                style: TextStyle(
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: context.textPrimary,
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  widget.priority,
-                                  style: const TextStyle(
-                                    fontSize: 15.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xFF78350F),
-                                  ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Remember to run valgrind before exporting the final C source files. Test edge cases with zero-burst processes.',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: context.textSecondary,
+                                  height: 1.5,
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: _borderLight),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.02),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Attached Notes',
-                            style: TextStyle(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.bold,
-                              color: _textPrimary,
-                            ),
-                          ),
-                          SizedBox(height: 8),
-                          Text(
-                            'Remember to run valgrind before exporting the final C source files. Test edge cases with zero-burst processes.',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: _textSecondary,
-                              height: 1.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-              child: SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    setState(() {
-                      _isCompleted = !_isCompleted;
-                    });
-                  },
-                  icon: Icon(
-                    _isCompleted
-                        ? Icons.replay_rounded
-                        : Icons.check_circle_outline_rounded,
-                    color: Colors.white,
-                    size: 19,
-                  ),
-                  label: Text(
-                    _isCompleted ? 'Mark as In Progress' : 'Mark as Completed',
-                    style: const TextStyle(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _primaryIndigo,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        HapticFeedback.lightImpact();
+                        if (stored != null) {
+                          storage.toggleAssignmentCompletion(stored.id);
+                        } else {
+                          setState(() {
+                            _fallbackCompleted = !_fallbackCompleted;
+                          });
+                        }
+                      },
+                      icon: Icon(
+                        isCompleted
+                            ? Icons.replay_rounded
+                            : Icons.check_circle_outline_rounded,
+                        color: Colors.white,
+                        size: 19,
+                      ),
+                      label: Text(
+                        isCompleted
+                            ? 'Mark as In Progress'
+                            : 'Mark as Completed',
+                        style: const TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
@@ -397,7 +412,7 @@ Future<bool?> showDeleteAssignmentDialog(
 }) {
   return showDialog<bool>(
     context: context,
-    barrierColor: Colors.black.withValues(alpha: 0.45),
+    barrierColor: Colors.black.withValues(alpha: 0.55),
     builder: (dialogContext) => DeleteAssignmentDialog(
       assignmentTitle: assignmentTitle,
       subtaskCount: subtaskCount,
@@ -417,8 +432,9 @@ class DeleteAssignmentDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
     return Dialog(
-      backgroundColor: Colors.white,
+      backgroundColor: context.surfaceColor,
       surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
@@ -430,41 +446,45 @@ class DeleteAssignmentDialog extends StatelessWidget {
             Container(
               width: 52,
               height: 52,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFDE8E8),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? AppColors.dangerDark.withValues(alpha: 0.25)
+                    : const Color(0xFFFDE8E8),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.delete_forever_outlined,
-                color: Color(0xFF991B1B),
+                color: isDark
+                    ? const Color(0xFFFCA5A5)
+                    : AppColors.dangerDark,
                 size: 26,
               ),
             ),
             const SizedBox(height: 18),
-            const Text(
+            Text(
               'Delete Assignment?',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF0F172A),
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 12),
             RichText(
               textAlign: TextAlign.center,
               text: TextSpan(
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14.5,
-                  color: Color(0xFF64748B),
+                  color: context.textSecondary,
                   height: 1.45,
                 ),
                 children: [
                   TextSpan(
                     text: '"$assignmentTitle"',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF0F172A),
+                      color: context.textPrimary,
                     ),
                   ),
                   TextSpan(
@@ -479,23 +499,23 @@ class DeleteAssignmentDialog extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: context.dividerColor,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   Icon(
                     Icons.info_outline_rounded,
                     size: 18,
-                    color: Color(0xFF1E293B),
+                    color: context.textPrimary,
                   ),
-                  SizedBox(width: 10),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       'This action cannot be undone.',
                       style: TextStyle(
                         fontSize: 13.5,
-                        color: Color(0xFF1E293B),
+                        color: context.textPrimary,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -512,8 +532,8 @@ class DeleteAssignmentDialog extends StatelessWidget {
                     child: TextButton(
                       onPressed: () => Navigator.pop(context, false),
                       style: TextButton.styleFrom(
-                        backgroundColor: const Color(0xFFF1F5F9),
-                        foregroundColor: const Color(0xFF0F172A),
+                        backgroundColor: context.dividerColor,
+                        foregroundColor: context.textPrimary,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(24),
                         ),
