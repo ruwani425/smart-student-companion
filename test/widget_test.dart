@@ -1,22 +1,27 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:smart_student_companion/core/theme/app_colors.dart';
 import 'package:smart_student_companion/core/theme/theme_controller.dart';
+import 'package:smart_student_companion/services/local_storage_service.dart';
 import 'package:smart_student_companion/features/assignments/add_assignment_screen.dart';
 import 'package:smart_student_companion/features/assignments/assignment_details_screen.dart';
 import 'package:smart_student_companion/features/assignments/assignments_empty_screen.dart';
 import 'package:smart_student_companion/features/assignments/assignments_screen.dart';
 import 'package:smart_student_companion/features/calendar/add_reminder_screen.dart';
 import 'package:smart_student_companion/features/calendar/calendar_screen.dart';
+import 'package:smart_student_companion/features/dashboard/dashboard_screen.dart';
 import 'package:smart_student_companion/features/exams/add_exam_screen.dart';
 import 'package:smart_student_companion/features/exams/exam_details_screen.dart';
 import 'package:smart_student_companion/features/exams/exams_screen.dart';
 import 'package:smart_student_companion/features/notes/create_note_screen.dart';
 import 'package:smart_student_companion/features/notes/note_details_screen.dart';
 import 'package:smart_student_companion/features/notes/notes_screen.dart';
+import 'package:smart_student_companion/features/profile/about_screen.dart';
 import 'package:smart_student_companion/features/profile/analytics_screen.dart';
 import 'package:smart_student_companion/features/profile/edit_profile_screen.dart';
+import 'package:smart_student_companion/features/profile/help_screen.dart';
 import 'package:smart_student_companion/features/profile/more_screen.dart';
 import 'package:smart_student_companion/features/profile/notifications_screen.dart';
 import 'package:smart_student_companion/features/profile/settings_screen.dart';
@@ -29,19 +34,18 @@ import 'package:smart_student_companion/features/timetable/lecture_details_scree
 import 'package:smart_student_companion/features/timetable/timetable_screen.dart';
 import 'package:smart_student_companion/main.dart';
 import 'package:smart_student_companion/features/onboarding/onboarding_screen.dart';
-import 'package:smart_student_companion/features/splash/splash_screen.dart';
 
 void main() {
-  testWidgets('Splash screen renders brand and navigates to onboarding', (
+  testWidgets('Splash screen auto-advances to onboarding after 1500ms', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
+    await tester.pumpWidget(const SmartStudentCompanionApp());
 
     expect(find.text('Smart Student Companion'), findsOneWidget);
     expect(find.text('Organize Your Academic Life.'), findsOneWidget);
     expect(find.text('Offline-First Academic Planner'), findsOneWidget);
 
-    await tester.tap(find.text('Offline-First Academic Planner'));
+    await tester.pump(const Duration(milliseconds: 1500));
     await tester.pumpAndSettle();
 
     expect(find.text('Organize Your Schedule'), findsOneWidget);
@@ -67,7 +71,9 @@ void main() {
   testWidgets('Dashboard renders light home overview, lectures, and tasks', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const SmartStudentCompanionApp());
+    await tester.pumpWidget(
+      const SmartStudentCompanionApp(home: DashboardScreen()),
+    );
 
     expect(find.text('Good Morning, Alex!'), findsOneWidget);
     expect(find.text('Academic Overview'), findsOneWidget);
@@ -357,7 +363,9 @@ void main() {
     WidgetTester tester,
   ) async {
     ThemeController.instance.setDarkMode(false);
-    await tester.pumpWidget(const SmartStudentCompanionApp());
+    await tester.pumpWidget(
+      const SmartStudentCompanionApp(home: DashboardScreen()),
+    );
 
     final lightScaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
     expect(lightScaffold.backgroundColor, AppColors.background);
@@ -369,5 +377,119 @@ void main() {
     expect(darkScaffold.backgroundColor, AppColors.darkBackground);
 
     ThemeController.instance.setDarkMode(false);
+  });
+
+  testWidgets('Secondary screens render with dark background in dark mode', (
+    WidgetTester tester,
+  ) async {
+    ThemeController.instance.setDarkMode(true);
+    final screens = <Widget>[
+      const AddAssignmentScreen(),
+      const AssignmentDetailsScreen(),
+      const AddReminderScreen(),
+      const AddLectureScreen(),
+      const LectureDetailsScreen(),
+      const ExamsScreen(),
+      const ExamDetailsScreen(),
+      const AddExamScreen(),
+      const NotesScreen(),
+      const NoteDetailsScreen(),
+      const CreateNoteScreen(),
+      const StudyPlannerMainScreen(),
+      const StudyPlannerScreen(),
+      const AddStudySessionScreen(),
+      const AnalyticsScreen(),
+      const NotificationsScreen(),
+      const StudentProfileScreen(),
+      const EditProfileScreen(),
+    ];
+
+    for (final screen in screens) {
+      await tester.pumpWidget(SmartStudentCompanionApp(home: screen));
+      final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+      expect(scaffold.backgroundColor, AppColors.darkBackground);
+    }
+
+    ThemeController.instance.setDarkMode(false);
+  });
+
+  testWidgets('About screen renders app info and details', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: AboutScreen()));
+
+    expect(find.text('About'), findsOneWidget);
+    expect(find.text('Smart Student Companion'), findsOneWidget);
+    expect(find.text('COM640 – Advanced Mobile Dev'), findsOneWidget);
+  });
+
+  testWidgets('Help screen renders quick start guide and instructions', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: HelpScreen()));
+
+    expect(find.text('Help & User Guide'), findsOneWidget);
+    expect(find.text('Quick Start Guide'), findsOneWidget);
+    expect(find.text('Managing Your Timetable'), findsOneWidget);
+    expect(find.text('Tracking Assignments'), findsOneWidget);
+  });
+
+  testWidgets('Assignments screen shows empty state when filter has no tasks', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: AssignmentsScreen()));
+
+    await tester.tap(find.text('Low Priority'));
+    await tester.pump();
+
+    expect(find.text('No assignments yet'), findsOneWidget);
+    expect(find.text('Add First Assignment'), findsOneWidget);
+  });
+
+  testWidgets('Adding assignment persists locally and updates assignments list', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    LocalStorageService.instance.restoreDefaultsInMemory();
+
+    await tester.pumpWidget(const MaterialApp(home: AssignmentsScreen()));
+    await tester.tap(find.text('Add Task'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byType(TextField).first,
+      'Compiler Design Phase 1',
+    );
+    await tester.tap(find.text('Save Assignment'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Compiler Design Phase 1'), findsOneWidget);
+    LocalStorageService.instance.restoreDefaultsInMemory();
+  });
+
+  testWidgets('Local storage persists profile and theme across app restarts', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = LocalStorageService.instance;
+    storage.restoreDefaultsInMemory();
+    await storage.initialize();
+
+    await storage.updateProfile(
+      storage.profile.copyWith(name: 'Samira Perera'),
+    );
+    ThemeController.instance.setDarkMode(true);
+    await tester.pump();
+
+    storage.restoreDefaultsInMemory();
+    ThemeController.instance.setDarkMode(false, persist: false);
+    await storage.initialize();
+
+    expect(storage.profile.name, 'Samira Perera');
+    expect(ThemeController.instance.isDark, isTrue);
+
+    SharedPreferences.setMockInitialValues({});
+    storage.restoreDefaultsInMemory();
+    ThemeController.instance.setDarkMode(false, persist: false);
   });
 }
