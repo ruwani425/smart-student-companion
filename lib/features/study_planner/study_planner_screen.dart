@@ -37,12 +37,10 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
     }
     if (_session != null) {
       _goalSeconds = _session!.targetMinutes * 60;
-      _remainingSeconds = _session!.id == 's1'
-          ? 24 * 60 + 35
-          : _goalSeconds;
+      _remainingSeconds = _goalSeconds;
     } else {
-      _goalSeconds = 45 * 60;
-      _remainingSeconds = 24 * 60 + 35;
+      _goalSeconds = 25 * 60;
+      _remainingSeconds = _goalSeconds;
     }
   }
 
@@ -85,12 +83,17 @@ class _StudyPlannerScreenState extends State<StudyPlannerScreen> {
     final progress = (elapsedSeconds / _goalSeconds).clamp(0.0, 1.0);
     final percentText = '${(progress * 100).round()}%';
 
+    final courseNames = <String, String>{
+      'MATH 204': 'MATH 204 • Linear Algebra',
+      'CS 202': 'CS 202 • Data Structures',
+      'CS 301': 'CS 301 • Operating Systems',
+      'CS 240': 'CS 240 • Database Systems',
+    };
     final courseTitle = _session != null
-        ? '${_session!.courseCode} • Linear Algebra'
-        : 'MATH 204 • Linear Algebra';
-    final topic = _session != null && _session!.id != 's1'
-        ? _session!.topic
-        : 'Eigenvalues Practice';
+        ? (courseNames[_session!.courseCode] ??
+              '${_session!.courseCode} • Study Session')
+        : 'Pomodoro Timer';
+    final topic = _session != null ? _session!.topic : 'Deep Study Session';
     final goalMinutes = _goalSeconds ~/ 60;
 
     return Scaffold(

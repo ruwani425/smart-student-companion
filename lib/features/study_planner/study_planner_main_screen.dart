@@ -32,7 +32,7 @@ class StudyPlannerMainScreen extends StatelessWidget {
         );
         final dailyHours = (completedMins / 60.0).toStringAsFixed(1);
         final dailyGoalHours = storage.profile.dailyStudyGoalHours;
-        final dailyTargetDisplay = dailyGoalHours == 4 ? 2.5 : dailyGoalHours.toDouble();
+        final dailyTargetDisplay = dailyGoalHours.clamp(1, 24).toDouble();
         final dailyProgress = (completedMins / (dailyTargetDisplay * 60)).clamp(
           0.0,
           1.0,
@@ -48,7 +48,8 @@ class StudyPlannerMainScreen extends StatelessWidget {
             backgroundColor: context.bgColor,
             elevation: 0,
             scrolledUnderElevation: 0,
-            leadingWidth: 64,
+            leadingWidth: 60,
+            titleSpacing: 4,
             leading: Padding(
               padding: const EdgeInsets.only(left: 16),
               child: Center(
@@ -58,12 +59,16 @@ class StudyPlannerMainScreen extends StatelessWidget {
                 ),
               ),
             ),
-            title: Text(
-              'Study Planner',
-              style: TextStyle(
-                color: context.textPrimary,
-                fontWeight: FontWeight.bold,
-                fontSize: 19.5,
+            title: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Study Planner',
+                style: TextStyle(
+                  color: context.textPrimary,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 19,
+                ),
               ),
             ),
             centerTitle: false,
@@ -78,21 +83,21 @@ class StudyPlannerMainScreen extends StatelessWidget {
                         builder: (_) => const AddStudySessionScreen(),
                       ),
                     ),
-                    icon: const Icon(Icons.add, size: 17, color: Colors.white),
+                    icon: const Icon(Icons.add, size: 16, color: Colors.white),
                     label: const Text(
                       'Plan Session',
                       style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
-                        fontSize: 13.5,
+                        fontSize: 13,
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
+                        horizontal: 12,
+                        vertical: 9,
                       ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(24),

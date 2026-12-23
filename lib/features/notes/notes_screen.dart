@@ -43,7 +43,8 @@ class _NotesScreenState extends State<NotesScreen> {
             backgroundColor: context.bgColor,
             elevation: 0,
             scrolledUnderElevation: 0,
-            leadingWidth: 64,
+            leadingWidth: 60,
+            titleSpacing: 4,
             leading: Padding(
               padding: const EdgeInsets.only(left: 16),
               child: Center(
@@ -53,12 +54,16 @@ class _NotesScreenState extends State<NotesScreen> {
                 ),
               ),
             ),
-            title: Text(
-              'Academic Notes',
-              style: TextStyle(
-                color: context.textPrimary,
-                fontWeight: FontWeight.bold,
-                fontSize: 19,
+            title: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Academic Notes',
+                style: TextStyle(
+                  color: context.textPrimary,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 19,
+                ),
               ),
             ),
             centerTitle: false,

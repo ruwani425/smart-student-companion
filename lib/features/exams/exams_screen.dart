@@ -33,7 +33,8 @@ class ExamsScreen extends StatelessWidget {
             backgroundColor: context.bgColor,
             elevation: 0,
             scrolledUnderElevation: 0,
-            leadingWidth: 64,
+            leadingWidth: 60,
+            titleSpacing: 4,
             leading: Padding(
               padding: const EdgeInsets.only(left: 16),
               child: Center(
@@ -43,12 +44,16 @@ class ExamsScreen extends StatelessWidget {
                 ),
               ),
             ),
-            title: Text(
-              'Examinations',
-              style: TextStyle(
-                color: context.textPrimary,
-                fontWeight: FontWeight.bold,
-                fontSize: 19.5,
+            title: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Examinations',
+                style: TextStyle(
+                  color: context.textPrimary,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 19,
+                ),
               ),
             ),
             centerTitle: false,

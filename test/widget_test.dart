@@ -125,9 +125,10 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: StudyPlannerScreen()));
 
     expect(find.text('Focus Mode'), findsOneWidget);
-    expect(find.text('Eigenvalues Practice'), findsOneWidget);
-    expect(find.text('24:35'), findsOneWidget);
-    expect(find.text('45%'), findsOneWidget);
+    expect(find.text('Pomodoro Timer'), findsOneWidget);
+    expect(find.text('Deep Study Session'), findsOneWidget);
+    expect(find.text('25:00'), findsOneWidget);
+    expect(find.text('0%'), findsOneWidget);
   });
 
   testWidgets('Examinations screen renders upcoming exams', (
