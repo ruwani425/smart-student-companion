@@ -29,12 +29,12 @@ class LocalStorageService extends ChangeNotifier {
   static const String _prefDbSeeded = 'sqlite_db_seeded_v1';
   static const String _prefFallbackStore = 'fallback_academic_store_v1';
 
-  final List<Assignment> assignments = List.of(_defaultAssignments());
-  final List<Lecture> lectures = List.of(_defaultLectures());
-  final List<Exam> exams = List.of(_defaultExams());
-  final List<Note> notes = List.of(_defaultNotes());
-  final List<StudySession> studySessions = List.of(_defaultStudySessions());
-  final List<ReminderItem> reminders = List.of(_defaultReminders());
+  final List<Assignment> assignments = <Assignment>[];
+  final List<Lecture> lectures = <Lecture>[];
+  final List<Exam> exams = <Exam>[];
+  final List<Note> notes = <Note>[];
+  final List<StudySession> studySessions = <StudySession>[];
+  final List<ReminderItem> reminders = <ReminderItem>[];
 
   StudentProfile profile = const StudentProfile();
   bool lectureAlertsEnabled = true;
@@ -225,7 +225,7 @@ class LocalStorageService extends ChangeNotifier {
       ...assignments.map((a) => a.courseCode.split(' ').take(2).join(' ')),
       ...exams.map((e) => e.courseCode),
     };
-    return codes.isEmpty ? 0 : codes.length.clamp(4, 99);
+    return codes.length;
   }
 
   int get pendingAssignmentsCount =>
@@ -243,7 +243,7 @@ class LocalStorageService extends ChangeNotifier {
     final completedMinutes = studySessions
         .where((s) => s.isCompleted)
         .fold<int>(0, (sum, s) => sum + s.targetMinutes);
-    return 3.5 + (completedMinutes / 60.0);
+    return completedMinutes / 60.0;
   }
 
   String nextId(String prefix) =>
@@ -521,6 +521,21 @@ class LocalStorageService extends ChangeNotifier {
     reminders
       ..clear()
       ..addAll(_defaultReminders());
+    profile = const StudentProfile();
+    lectureAlertsEnabled = true;
+    deadlineRemindersEnabled = true;
+    _initialized = false;
+    notifyListeners();
+  }
+
+  /// Clears all in-memory records and resets profile/settings for isolated tests.
+  void clearInMemoryForTest() {
+    assignments.clear();
+    lectures.clear();
+    exams.clear();
+    notes.clear();
+    studySessions.clear();
+    reminders.clear();
     profile = const StudentProfile();
     lectureAlertsEnabled = true;
     deadlineRemindersEnabled = true;

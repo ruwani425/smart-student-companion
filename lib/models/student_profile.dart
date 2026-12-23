@@ -11,12 +11,12 @@ class StudentProfile {
   final String? avatarUrl;
 
   const StudentProfile({
-    this.name = 'Alex Rivera',
-    this.email = 'alex.rivera@pacifictech.edu',
-    this.institution = 'Pacific Institute of Technology',
-    this.major = 'B.S. Computer Science',
-    this.academicYear = 'Year 3',
-    this.studentId = 'PIT-2024-0842',
+    this.name = 'Student',
+    this.email = '',
+    this.institution = 'University Student',
+    this.major = 'Computer Science',
+    this.academicYear = 'Year 1',
+    this.studentId = 'Not Set',
     this.dailyStudyGoalHours = 4,
     this.avatarPath,
     this.avatarBase64,
@@ -64,13 +64,13 @@ class StudentProfile {
       };
 
   factory StudentProfile.fromJson(Map<String, dynamic> json) => StudentProfile(
-        name: (json['name'] as String?) ?? 'Alex Rivera',
-        email: (json['email'] as String?) ?? 'alex.rivera@pacifictech.edu',
+        name: (json['name'] as String?) ?? 'Student',
+        email: (json['email'] as String?) ?? '',
         institution:
-            (json['institution'] as String?) ?? 'Pacific Institute of Technology',
-        major: (json['major'] as String?) ?? 'B.S. Computer Science',
-        academicYear: (json['academicYear'] as String?) ?? 'Year 3',
-        studentId: (json['studentId'] as String?) ?? 'PIT-2024-0842',
+            (json['institution'] as String?) ?? 'University Student',
+        major: (json['major'] as String?) ?? 'Computer Science',
+        academicYear: (json['academicYear'] as String?) ?? 'Year 1',
+        studentId: (json['studentId'] as String?) ?? 'Not Set',
         dailyStudyGoalHours: (json['dailyStudyGoalHours'] as int?) ?? 4,
         avatarPath: json['avatarPath'] as String?,
         avatarBase64: json['avatarBase64'] as String?,

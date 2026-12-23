@@ -8,7 +8,6 @@ import '../dashboard/home_screen.dart';
 import '../exams/exam_details_screen.dart';
 import '../profile/more_screen.dart';
 import '../study_planner/study_planner_screen.dart';
-import '../timetable/lecture_details_screen.dart';
 import '../timetable/timetable_screen.dart';
 
 class CalendarScreen extends StatefulWidget {
@@ -78,113 +77,107 @@ class _CalendarScreenState extends State<CalendarScreen> {
   ) {
     final cards = <Widget>[];
 
-    if (_selectedDay == '18') {
-      cards.add(
-        _buildEventCard(
-          title: 'Data Structures Lecture',
-          time: '10:00 – 11:30 AM • Eng. Hall 304',
-          tag: 'Lecture',
-          tagColor: isDark ? AppColors.primaryLight : const Color(0xFF3730A3),
-          tagBgColor: isDark
-              ? const Color(0xFF232B42)
-              : const Color(0xFFE8E7FF),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const LectureDetailsScreen()),
+    for (final session in storage.studySessions) {
+      if (session.date.contains('/$_selectedDay/') ||
+          session.date.contains(' $_selectedDay,')) {
+        cards.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _buildEventCard(
+              title: session.topic,
+              time:
+                  '${session.startTime} • ${session.targetMinutes} min • ${session.courseCode}',
+              tag: 'Study',
+              tagColor: isDark
+                  ? AppColors.accentTealLight
+                  : AppColors.accentTealDark,
+              tagBgColor: isDark
+                  ? const Color(0xFF15383A)
+                  : const Color(0xFFB9F3EA),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const StudyPlannerScreen()),
+              ),
+            ),
           ),
-        ),
-      );
-      cards.add(const SizedBox(height: 12));
-      cards.add(
-        _buildEventCard(
-          title: 'Linear Algebra Review',
-          time: '04:00 – 04:45 PM • Focus Session',
-          tag: 'Study',
-          tagColor: isDark
-              ? AppColors.accentTealLight
-              : AppColors.accentTealDark,
-          tagBgColor: isDark
-              ? const Color(0xFF15383A)
-              : const Color(0xFFB9F3EA),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const StudyPlannerScreen()),
-          ),
-        ),
-      );
-    } else {
-      for (final exam in storage.exams) {
-        if (exam.date.contains(' $_selectedDay,')) {
-          cards.add(
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _buildEventCard(
-                title: '${exam.title} (${exam.examType})',
-                time: '${exam.startTime} • ${exam.location}',
-                tag: 'Exam',
-                tagColor: isDark
-                    ? const Color(0xFFFCA5A5)
-                    : AppColors.dangerDark,
-                tagBgColor: isDark
-                    ? AppColors.danger.withValues(alpha: 0.22)
-                    : AppColors.dangerSoft,
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => ExamDetailsScreen(examId: exam.id),
-                  ),
+        );
+      }
+    }
+
+    for (final exam in storage.exams) {
+      if (exam.date.contains(' $_selectedDay,') ||
+          exam.date.contains('/$_selectedDay/')) {
+        cards.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _buildEventCard(
+              title: '${exam.title} (${exam.examType})',
+              time: '${exam.startTime} • ${exam.location}',
+              tag: 'Exam',
+              tagColor: isDark
+                  ? const Color(0xFFFCA5A5)
+                  : AppColors.dangerDark,
+              tagBgColor: isDark
+                  ? AppColors.danger.withValues(alpha: 0.22)
+                  : AppColors.dangerSoft,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ExamDetailsScreen(examId: exam.id),
                 ),
               ),
             ),
-          );
-        }
+          ),
+        );
       }
+    }
 
-      for (final a in storage.assignments) {
-        if (a.dueDate.contains(' $_selectedDay,')) {
-          cards.add(
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _buildEventCard(
-                title: a.title,
-                time: '${a.courseCode} • ${a.dueDate}',
-                tag: 'Assignment',
-                tagColor: isDark
-                    ? const Color(0xFFFCD34D)
-                    : AppColors.warningDark,
-                tagBgColor: isDark
-                    ? AppColors.warning.withValues(alpha: 0.22)
-                    : AppColors.warningSoft,
-                onTap: () => _onNavTap(2),
+    for (final a in storage.assignments) {
+      if (a.dueDate.contains(' $_selectedDay,') ||
+          a.dueDate.contains('/$_selectedDay/')) {
+        cards.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _buildEventCard(
+              title: a.title,
+              time: '${a.courseCode} • ${a.dueDate}',
+              tag: 'Assignment',
+              tagColor: isDark
+                  ? const Color(0xFFFCD34D)
+                  : AppColors.warningDark,
+              tagBgColor: isDark
+                  ? AppColors.warning.withValues(alpha: 0.22)
+                  : AppColors.warningSoft,
+              onTap: () => _onNavTap(2),
+            ),
+          ),
+        );
+      }
+    }
+
+    for (final r in storage.reminders) {
+      if (r.date.contains('$_selectedDay,') ||
+          r.date.contains('/$_selectedDay/')) {
+        cards.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _buildEventCard(
+              title: r.title,
+              time: '${r.time} • ${r.courseCode}',
+              tag: 'Reminder',
+              tagColor: isDark
+                  ? AppColors.primaryLight
+                  : const Color(0xFF3730A3),
+              tagBgColor: isDark
+                  ? const Color(0xFF232B42)
+                  : const Color(0xFFE8E7FF),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const StudyPlannerScreen()),
               ),
             ),
-          );
-        }
-      }
-
-      for (final r in storage.reminders) {
-        if (r.date.contains('$_selectedDay,')) {
-          cards.add(
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _buildEventCard(
-                title: r.title,
-                time: '${r.time} • ${r.courseCode}',
-                tag: 'Reminder',
-                tagColor: isDark
-                    ? AppColors.primaryLight
-                    : const Color(0xFF3730A3),
-                tagBgColor: isDark
-                    ? const Color(0xFF232B42)
-                    : const Color(0xFFE8E7FF),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const StudyPlannerScreen()),
-                ),
-              ),
-            ),
-          );
-        }
+          ),
+        );
       }
     }
 

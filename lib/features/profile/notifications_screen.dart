@@ -95,25 +95,62 @@ class NotificationsScreen extends StatelessWidget {
           body: SafeArea(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-              child: Column(
-                children: List.generate(items.length, (i) {
-                  final item = items[i];
-                  final style = _styleForReminder(item, isDark, context);
-                  return Padding(
-                    padding: EdgeInsets.only(
-                      bottom: i < items.length - 1 ? 14 : 0,
+              child: items.isEmpty
+                  ? Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: context.surfaceColor,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: context.borderColor),
+                      ),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.notifications_none_rounded,
+                            size: 36,
+                            color: context.textSecondary,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            'No reminders yet',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: context.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Tap + to schedule a local study or exam reminder.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: context.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : Column(
+                      children: List.generate(items.length, (i) {
+                        final item = items[i];
+                        final style = _styleForReminder(item, isDark, context);
+                        return Padding(
+                          padding: EdgeInsets.only(
+                            bottom: i < items.length - 1 ? 14 : 0,
+                          ),
+                          child: _buildNotificationCard(
+                            context: context,
+                            item: item,
+                            icon: style.icon,
+                            iconBgColor: style.iconBg,
+                            iconColor: style.iconColor,
+                            categoryColor: style.categoryColor,
+                          ),
+                        );
+                      }),
                     ),
-                    child: _buildNotificationCard(
-                      context: context,
-                      item: item,
-                      icon: style.icon,
-                      iconBgColor: style.iconBg,
-                      iconColor: style.iconColor,
-                      categoryColor: style.categoryColor,
-                    ),
-                  );
-                }),
-              ),
             ),
           ),
           floatingActionButton: FloatingActionButton(

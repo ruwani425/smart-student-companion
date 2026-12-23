@@ -9,8 +9,8 @@ class AboutScreen extends StatelessWidget {
   static const _details = [
     (label: 'Module', value: 'COM640 – Advanced Mobile Dev'),
     (label: 'Platform', value: 'Android / Flutter (Material 3)'),
-    (label: 'Storage Mode', value: 'Local Device Storage (JSON)'),
-    (label: 'Developer', value: 'Alex Rivera (Student Project)'),
+    (label: 'Storage Mode', value: 'SQLite & SharedPreferences (Local)'),
+    (label: 'Project', value: 'COM640 Mobile App Engineering'),
   ];
 
   @override

@@ -133,16 +133,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     await storage.updateProfile(
       storage.profile.copyWith(
         name: _nameController.text.trim().isEmpty
-            ? 'Alex Rivera'
+            ? 'Student'
             : _nameController.text.trim(),
         institution: _universityController.text.trim().isEmpty
-            ? 'Pacific Institute of Technology'
+            ? 'University Student'
             : _universityController.text.trim(),
         major: _majorController.text.trim().isEmpty
-            ? 'B.S. Computer Science'
+            ? 'Computer Science'
             : _majorController.text.trim(),
         studentId: _studentIdController.text.trim().isEmpty
-            ? 'PIT-2024-0842'
+            ? 'Not Set'
             : _studentIdController.text.trim(),
         academicYear: _selectedYear,
         dailyStudyGoalHours: goal,

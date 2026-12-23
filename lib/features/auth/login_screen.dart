@@ -110,13 +110,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  Future<void> _continueOffline() async {
-    if (_isBusy) return;
-    await AuthService.instance.continueAsOfflineGuest();
-    if (!mounted) return;
-    _enterDashboard();
-  }
-
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
@@ -257,7 +250,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 _buildInput(
                   context,
                   controller: _nameController,
-                  hint: 'e.g., Alex Rivera',
+                  hint: 'Enter your full name',
                   icon: Icons.person_outline_rounded,
                 ),
                 const SizedBox(height: 14),
@@ -267,7 +260,7 @@ class _LoginScreenState extends State<LoginScreen> {
               _buildInput(
                 context,
                 controller: _emailController,
-                hint: 'alex.rivera@pacifictech.edu',
+                hint: 'name@university.edu',
                 icon: Icons.email_outlined,
                 keyboardType: TextInputType.emailAddress,
               ),
@@ -278,7 +271,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 _buildInput(
                   context,
                   controller: _institutionController,
-                  hint: 'Pacific Institute of Technology',
+                  hint: 'Enter your university or college',
                   icon: Icons.school_outlined,
                 ),
                 const SizedBox(height: 14),
@@ -287,7 +280,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 _buildInput(
                   context,
                   controller: _majorController,
-                  hint: 'B.S. Computer Science',
+                  hint: 'e.g., B.S. Computer Science',
                   icon: Icons.menu_book_outlined,
                 ),
               ],
@@ -299,7 +292,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 controller: _passwordController,
                 hint: _isCreateAccount
                     ? 'At least 6 characters'
-                    : 'Demo: student123',
+                    : 'Enter your password',
                 icon: Icons.lock_outline_rounded,
                 obscureText: _obscurePassword,
                 suffix: IconButton(
@@ -408,18 +401,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              TextButton(
-                onPressed: _isBusy ? null : _continueOffline,
-                child: Text(
-                  'Continue Offline (Demo Profile)',
-                  style: TextStyle(
-                    color: context.primaryColor,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),

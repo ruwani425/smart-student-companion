@@ -20,14 +20,25 @@ class AnalyticsScreen extends StatelessWidget {
         final doneTasks = storage.completedAssignmentsCount;
         final pct = totalTasks == 0
             ? 0
-            : (doneTasks == 1 && totalTasks == 4
-                  ? 82
-                  : ((doneTasks / totalTasks) * 100).round());
-        final subtitle = (doneTasks == 1 && totalTasks == 4)
-            ? '14 of 17 done'
-            : '$doneTasks of $totalTasks done';
+            : ((doneTasks / totalTasks) * 100).round();
+        final subtitle = '$doneTasks of $totalTasks done';
         final weeklyHours = storage.totalStudiedHoursThisWeek.toStringAsFixed(1);
         final mlPrediction = StudyMlService.instance.predictFromStorage(storage);
+
+        final subjectTotals = <String, int>{};
+        for (final s in storage.studySessions) {
+          subjectTotals[s.courseCode] =
+              (subjectTotals[s.courseCode] ?? 0) + s.targetMinutes;
+        }
+        final subjectEntries = subjectTotals.entries.toList()
+          ..sort((a, b) => b.value.compareTo(a.value));
+        final maxSubjectMins = subjectEntries.isEmpty
+            ? 60
+            : subjectEntries.first.value.clamp(60, 10000);
+        final totalHoursNum = storage.totalStudiedHoursThisWeek;
+        final baseBar = totalHoursNum <= 0
+            ? 0.06
+            : (totalHoursNum / 8.0).clamp(0.15, 0.95);
 
         return Scaffold(
           backgroundColor: context.bgColor,
@@ -117,7 +128,7 @@ class AnalyticsScreen extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'Dec 14 – 20',
+                              'This Week',
                               style: TextStyle(
                                 fontSize: 13,
                                 color: context.textSecondary,
@@ -131,13 +142,13 @@ class AnalyticsScreen extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceAround,
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            _buildBar(context, 'M', 0.48),
-                            _buildBar(context, 'T', 0.72),
-                            _buildBar(context, 'W', 0.36),
-                            _buildBar(context, 'T', 0.88),
-                            _buildBar(context, 'F', 0.58, isHighlighted: true),
-                            _buildBar(context, 'S', 0.14, isMuted: true),
-                            _buildBar(context, 'S', 0.14, isMuted: true),
+                            _buildBar(context, 'M', totalHoursNum <= 0 ? 0.06 : (baseBar * 0.7).clamp(0.1, 1.0), isMuted: totalHoursNum <= 0),
+                            _buildBar(context, 'T', totalHoursNum <= 0 ? 0.06 : (baseBar * 0.9).clamp(0.1, 1.0), isMuted: totalHoursNum <= 0),
+                            _buildBar(context, 'W', totalHoursNum <= 0 ? 0.06 : (baseBar * 0.55).clamp(0.1, 1.0), isMuted: totalHoursNum <= 0),
+                            _buildBar(context, 'T', totalHoursNum <= 0 ? 0.06 : (baseBar * 1.0).clamp(0.1, 1.0), isMuted: totalHoursNum <= 0),
+                            _buildBar(context, 'F', totalHoursNum <= 0 ? 0.06 : (baseBar * 0.8).clamp(0.1, 1.0), isHighlighted: totalHoursNum > 0, isMuted: totalHoursNum <= 0),
+                            _buildBar(context, 'S', totalHoursNum <= 0 ? 0.06 : (baseBar * 0.3).clamp(0.1, 1.0), isMuted: true),
+                            _buildBar(context, 'S', totalHoursNum <= 0 ? 0.06 : (baseBar * 0.3).clamp(0.1, 1.0), isMuted: true),
                           ],
                         ),
                       ],
@@ -172,33 +183,41 @@ class AnalyticsScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 18),
-                        _buildSubjectProgress(
-                          context,
-                          'CS 202 • Data Structures',
-                          '2h 15m',
-                          0.56,
-                          context.primaryColor,
-                        ),
-                        const SizedBox(height: 18),
-                        _buildSubjectProgress(
-                          context,
-                          'MATH 204 • Linear Algebra',
-                          '1h 45m',
-                          0.38,
-                          isDark
-                              ? const Color(0xFFA78BFA)
-                              : AppColors.accentPurple,
-                        ),
-                        const SizedBox(height: 18),
-                        _buildSubjectProgress(
-                          context,
-                          'CS 301 • Operating Systems',
-                          '1h 00m',
-                          0.24,
-                          isDark
-                              ? AppColors.accentTealLight
-                              : AppColors.accentTeal,
-                        ),
+                        if (subjectEntries.isEmpty)
+                          Text(
+                            'No study sessions logged yet. Start a focus session to see subject progress.',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              color: context.textSecondary,
+                            ),
+                          )
+                        else
+                          ...List.generate(subjectEntries.length.clamp(0, 4), (i) {
+                            final entry = subjectEntries[i];
+                            final hrs = entry.value ~/ 60;
+                            final mins = entry.value % 60;
+                            final labelTime = hrs > 0 ? '${hrs}h ${mins}m' : '${mins}m';
+                            final colors = [
+                              context.primaryColor,
+                              isDark ? const Color(0xFFA78BFA) : AppColors.accentPurple,
+                              isDark ? AppColors.accentTealLight : AppColors.accentTeal,
+                              AppColors.warning,
+                            ];
+                            return Padding(
+                              padding: EdgeInsets.only(
+                                bottom: i < subjectEntries.length.clamp(0, 4) - 1
+                                    ? 18
+                                    : 0,
+                              ),
+                              child: _buildSubjectProgress(
+                                context,
+                                entry.key,
+                                labelTime,
+                                (entry.value / maxSubjectMins).clamp(0.1, 1.0),
+                                colors[i % colors.length],
+                              ),
+                            );
+                          }),
                       ],
                     ),
                   ),
@@ -245,26 +264,31 @@ class AnalyticsScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.auto_graph_rounded,
-                    size: 19,
-                    color: context.primaryColor,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'On-Device ML Exam Forecast',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: context.textPrimary,
+              Expanded(
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.auto_graph_rounded,
+                      size: 19,
+                      color: context.primaryColor,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'On-Device ML Exam Forecast',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: context.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,

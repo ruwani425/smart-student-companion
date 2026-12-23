@@ -209,7 +209,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildHeader(LocalStorageService storage) {
-    final firstName = storage.profile.name.split(' ').first;
+    final trimmedName = storage.profile.name.trim();
+    final firstName = trimmedName.isEmpty ? 'Student' : trimmedName.split(' ').first;
     final hasUnread = storage.unreadRemindersCount > 0;
     return Row(
       children: [

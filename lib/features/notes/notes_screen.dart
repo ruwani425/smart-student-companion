@@ -144,6 +144,45 @@ class _NotesScreenState extends State<NotesScreen> {
                       ),
                     ),
                   ),
+                  if (pinned.isEmpty && recent.isEmpty) ...[
+                    const SizedBox(height: 24),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: context.surfaceColor,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: context.borderColor),
+                      ),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.note_alt_outlined,
+                            size: 36,
+                            color: context.textSecondary,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            'No notes yet',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: context.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Tap + to create study notes or scan text with ML Kit.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: context.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   if (pinned.isNotEmpty) ...[
                     const SizedBox(height: 22),
                     Text(

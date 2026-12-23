@@ -55,19 +55,10 @@ class AuthService extends ChangeNotifier {
   static const String _prefActiveEmail = 'auth_active_email_v1';
   static const String _prefAccounts = 'auth_accounts_v1';
 
-  static const String demoEmail = 'alex.rivera@pacifictech.edu';
-  static const String demoPassword = 'student123';
-
-  final Map<String, _StoredAccount> _accounts = {
-    demoEmail: _StoredAccount(
-      email: demoEmail,
-      passwordHash: _hashPassword(demoEmail, demoPassword),
-      profile: const StudentProfile(),
-    ),
-  };
+  final Map<String, _StoredAccount> _accounts = {};
 
   bool isLoggedIn = false;
-  String authMethod = 'offline';
+  String authMethod = 'manual';
   String? activeEmail;
   bool _initialized = false;
   bool _googleInitialized = false;
@@ -105,7 +96,7 @@ class AuthService extends ChangeNotifier {
     }
 
     isLoggedIn = prefs.getBool(_prefIsLoggedIn) ?? false;
-    authMethod = prefs.getString(_prefAuthMethod) ?? 'offline';
+    authMethod = prefs.getString(_prefAuthMethod) ?? 'manual';
     activeEmail = prefs.getString(_prefActiveEmail);
     notifyListeners();
   }
@@ -218,9 +209,9 @@ class AuthService extends ChangeNotifier {
       name: cleanName,
       email: normalizedEmail,
       institution: institution.trim().isEmpty
-          ? 'Pacific Institute of Technology'
+          ? 'University Student'
           : institution.trim(),
-      major: major.trim().isEmpty ? 'B.S. Computer Science' : major.trim(),
+      major: major.trim().isEmpty ? 'Computer Science' : major.trim(),
     );
 
     final created = _StoredAccount(
@@ -259,7 +250,7 @@ class AuthService extends ChangeNotifier {
         return const AuthResult(
           success: false,
           message:
-              'Google Sign-In interactive prompt is unavailable on this platform. Use Manual Sign In or Demo Mode.',
+              'Google Sign-In is unavailable on this platform. Please use Manual Sign In or Create Account.',
         );
       }
 
@@ -298,13 +289,13 @@ class AuthService extends ChangeNotifier {
       return AuthResult(
         success: false,
         message:
-            'Google Sign-In needs OAuth setup (Google Cloud Web Client ID + SHA-1). You can use Manual Sign In or Demo Mode right now. (${e.code.name})',
+            'Google Sign-In could not complete. Please use Manual Sign In or Create Account. (${e.code.name})',
       );
     } catch (_) {
       return const AuthResult(
         success: false,
         message:
-            'Google Sign-In is unavailable offline or without OAuth config. Use Manual Sign In or Demo Mode.',
+            'Google Sign-In is unavailable offline. Please use Manual Sign In or Create Account.',
       );
     }
   }
@@ -329,15 +320,6 @@ class AuthService extends ChangeNotifier {
     );
   }
 
-  /// Continues directly into the offline demo student profile.
-  Future<void> continueAsOfflineGuest() async {
-    await _persistSession(
-      loggedIn: true,
-      method: 'offline',
-      email: LocalStorageService.instance.profile.email,
-    );
-  }
-
   /// Signs out the current session while keeping local academic data intact.
   Future<void> signOut() async {
     if (authMethod == 'google' && _googleInitialized && !kIsWeb) {
@@ -347,22 +329,16 @@ class AuthService extends ChangeNotifier {
     }
     await _persistSession(
       loggedIn: false,
-      method: 'offline',
+      method: 'manual',
       email: null,
     );
   }
 
   /// Resets auth session and accounts in memory for isolated tests.
   void resetForTest() {
-    _accounts
-      ..clear()
-      ..[demoEmail] = _StoredAccount(
-        email: demoEmail,
-        passwordHash: _hashPassword(demoEmail, demoPassword),
-        profile: const StudentProfile(),
-      );
+    _accounts.clear();
     isLoggedIn = false;
-    authMethod = 'offline';
+    authMethod = 'manual';
     activeEmail = null;
     _initialized = false;
     notifyListeners();
