@@ -141,7 +141,9 @@ class _MoreScreenState extends State<MoreScreen> {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  '${profile.major} • ${profile.academicYear}',
+                                  profile.major.trim().isEmpty
+                                      ? profile.academicYear
+                                      : '${profile.major} • ${profile.academicYear}',
                                   style: TextStyle(
                                     fontSize: 13,
                                     color: textSecondary,

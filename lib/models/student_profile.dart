@@ -13,15 +13,19 @@ class StudentProfile {
   const StudentProfile({
     this.name = 'Student',
     this.email = '',
-    this.institution = 'University Student',
-    this.major = 'Computer Science',
+    this.institution = '',
+    this.major = '',
     this.academicYear = 'Year 1',
-    this.studentId = 'Not Set',
+    this.studentId = '',
     this.dailyStudyGoalHours = 4,
     this.avatarPath,
     this.avatarBase64,
     this.avatarUrl,
   });
+
+  /// True when the student has not entered their university or degree yet.
+  bool get needsAcademicSetup =>
+      institution.trim().isEmpty || major.trim().isEmpty;
 
   StudentProfile copyWith({
     String? name,
@@ -66,11 +70,10 @@ class StudentProfile {
   factory StudentProfile.fromJson(Map<String, dynamic> json) => StudentProfile(
         name: (json['name'] as String?) ?? 'Student',
         email: (json['email'] as String?) ?? '',
-        institution:
-            (json['institution'] as String?) ?? 'University Student',
-        major: (json['major'] as String?) ?? 'Computer Science',
+        institution: (json['institution'] as String?) ?? '',
+        major: (json['major'] as String?) ?? '',
         academicYear: (json['academicYear'] as String?) ?? 'Year 1',
-        studentId: (json['studentId'] as String?) ?? 'Not Set',
+        studentId: (json['studentId'] as String?) ?? '',
         dailyStudyGoalHours: (json['dailyStudyGoalHours'] as int?) ?? 4,
         avatarPath: json['avatarPath'] as String?,
         avatarBase64: json['avatarBase64'] as String?,

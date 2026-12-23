@@ -7,9 +7,12 @@ import '../../core/widgets/circular_icon_button.dart';
 import '../../core/widgets/profile_avatar.dart';
 import '../../services/local_storage_service.dart';
 import '../../services/profile_image_service.dart';
+import '../dashboard/dashboard_screen.dart';
 
 class EditProfileScreen extends StatefulWidget {
-  const EditProfileScreen({super.key});
+  final bool isOnboardingSetup;
+
+  const EditProfileScreen({super.key, this.isOnboardingSetup = false});
 
   @override
   State<EditProfileScreen> createState() => _EditProfileScreenState();
@@ -45,7 +48,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
     _selectedYear = _academicYears.contains(p.academicYear)
         ? p.academicYear
-        : 'Year 3';
+        : 'Year 1';
   }
 
   @override
@@ -127,6 +130,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
+  void _finishOnboardingToDashboard() {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => const DashboardScreen()),
+    );
+  }
+
   Future<void> _saveChanges() async {
     final storage = LocalStorageService.instance;
     final goal = int.tryParse(_studyGoalController.text.trim()) ?? 4;
@@ -135,15 +144,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         name: _nameController.text.trim().isEmpty
             ? 'Student'
             : _nameController.text.trim(),
-        institution: _universityController.text.trim().isEmpty
-            ? 'University Student'
-            : _universityController.text.trim(),
-        major: _majorController.text.trim().isEmpty
-            ? 'Computer Science'
-            : _majorController.text.trim(),
-        studentId: _studentIdController.text.trim().isEmpty
-            ? 'Not Set'
-            : _studentIdController.text.trim(),
+        institution: _universityController.text.trim(),
+        major: _majorController.text.trim(),
+        studentId: _studentIdController.text.trim(),
         academicYear: _selectedYear,
         dailyStudyGoalHours: goal,
       ),
@@ -152,7 +155,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Profile saved locally on device')),
     );
-    Navigator.pop(context);
+    if (widget.isOnboardingSetup) {
+      _finishOnboardingToDashboard();
+    } else {
+      Navigator.pop(context);
+    }
   }
 
   @override
@@ -164,18 +171,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         backgroundColor: isDark ? context.bgColor : const Color(0xFFF8F9FD),
         elevation: 0,
         scrolledUnderElevation: 0,
-        leadingWidth: 64,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 16),
-          child: Center(
-            child: CircularIconButton(
-              icon: Icons.arrow_back_rounded,
-              onPressed: () => Navigator.pop(context),
-            ),
-          ),
-        ),
+        automaticallyImplyLeading: !widget.isOnboardingSetup,
+        leadingWidth: widget.isOnboardingSetup ? 0 : 64,
+        leading: widget.isOnboardingSetup
+            ? null
+            : Padding(
+                padding: const EdgeInsets.only(left: 16),
+                child: Center(
+                  child: CircularIconButton(
+                    icon: Icons.arrow_back_rounded,
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ),
+              ),
         title: Text(
-          'Edit Profile',
+          widget.isOnboardingSetup ? 'Complete Your Profile' : 'Edit Profile',
           style: TextStyle(
             color: context.textPrimary,
             fontWeight: FontWeight.bold,
@@ -183,6 +193,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ),
         ),
         centerTitle: false,
+        actions: widget.isOnboardingSetup
+            ? [
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: TextButton(
+                    onPressed: _finishOnboardingToDashboard,
+                    child: Text(
+                      'Skip',
+                      style: TextStyle(
+                        color: context.primaryColor,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                ),
+              ]
+            : null,
       ),
       body: SafeArea(
         child: Column(
@@ -265,15 +293,27 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     const SizedBox(height: 24),
                     _buildLabel(context, 'Full Name'),
                     const SizedBox(height: 8),
-                    _buildTextField(context, _nameController),
+                    _buildTextField(
+                      context,
+                      _nameController,
+                      hintText: 'Enter your full name',
+                    ),
                     const SizedBox(height: 16),
                     _buildLabel(context, 'University / Institution'),
                     const SizedBox(height: 8),
-                    _buildTextField(context, _universityController),
+                    _buildTextField(
+                      context,
+                      _universityController,
+                      hintText: 'e.g., University of Colombo',
+                    ),
                     const SizedBox(height: 16),
                     _buildLabel(context, 'Degree & Major'),
                     const SizedBox(height: 8),
-                    _buildTextField(context, _majorController),
+                    _buildTextField(
+                      context,
+                      _majorController,
+                      hintText: 'e.g., Engineering, Medicine, Business',
+                    ),
                     const SizedBox(height: 16),
                     Row(
                       children: [
@@ -335,9 +375,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _buildLabel(context, 'Student ID'),
+                              _buildLabel(context, 'Student ID (Optional)'),
                               const SizedBox(height: 8),
-                              _buildTextField(context, _studentIdController),
+                              _buildTextField(
+                                context,
+                                _studentIdController,
+                                hintText: 'e.g., STU-2026-001',
+                              ),
                             ],
                           ),
                         ),
@@ -402,7 +446,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     child: SizedBox(
                       height: 52,
                       child: OutlinedButton(
-                        onPressed: () => Navigator.pop(context),
+                        onPressed: widget.isOnboardingSetup
+                            ? _finishOnboardingToDashboard
+                            : () => Navigator.pop(context),
                         style: OutlinedButton.styleFrom(
                           backgroundColor: context.surfaceColor,
                           side: BorderSide(color: context.borderColor),
@@ -411,7 +457,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           ),
                         ),
                         child: Text(
-                          'Cancel',
+                          widget.isOnboardingSetup ? 'Skip' : 'Cancel',
                           style: TextStyle(
                             fontSize: 15.5,
                             fontWeight: FontWeight.bold,
@@ -435,9 +481,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             borderRadius: BorderRadius.circular(16),
                           ),
                         ),
-                        child: const Text(
-                          'Save Changes',
-                          style: TextStyle(
+                        child: Text(
+                          widget.isOnboardingSetup
+                              ? 'Save & Continue'
+                              : 'Save Changes',
+                          style: const TextStyle(
                             fontSize: 15.5,
                             fontWeight: FontWeight.bold,
                           ),
@@ -469,6 +517,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     BuildContext context,
     TextEditingController controller, {
     TextInputType? keyboardType,
+    String? hintText,
   }) {
     return TextField(
       controller: controller,
@@ -479,6 +528,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         fontWeight: FontWeight.w500,
       ),
       decoration: InputDecoration(
+        hintText: hintText,
+        hintStyle: TextStyle(color: context.textSecondary, fontSize: 14),
         filled: true,
         fillColor: context.surfaceColor,
         contentPadding: const EdgeInsets.symmetric(

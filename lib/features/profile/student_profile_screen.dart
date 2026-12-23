@@ -143,11 +143,15 @@ class StudentProfileScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                profile.institution,
+                                profile.institution.trim().isEmpty
+                                    ? 'Not set (tap Edit Profile)'
+                                    : profile.institution,
                                 style: TextStyle(
                                   fontSize: 15.5,
                                   fontWeight: FontWeight.bold,
-                                  color: context.textPrimary,
+                                  color: profile.institution.trim().isEmpty
+                                      ? context.textSecondary
+                                      : context.textPrimary,
                                 ),
                               ),
                               const SizedBox(height: 18),
@@ -161,11 +165,15 @@ class StudentProfileScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                profile.major,
+                                profile.major.trim().isEmpty
+                                    ? 'Not set (tap Edit Profile)'
+                                    : profile.major,
                                 style: TextStyle(
                                   fontSize: 15.5,
                                   fontWeight: FontWeight.bold,
-                                  color: context.textPrimary,
+                                  color: profile.major.trim().isEmpty
+                                      ? context.textSecondary
+                                      : context.textPrimary,
                                 ),
                               ),
                               const SizedBox(height: 18),
@@ -179,7 +187,7 @@ class StudentProfileScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                '${profile.academicYear} • Fall Semester',
+                                profile.academicYear,
                                 style: TextStyle(
                                   fontSize: 15.5,
                                   fontWeight: FontWeight.bold,

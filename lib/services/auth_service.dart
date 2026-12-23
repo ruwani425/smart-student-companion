@@ -208,10 +208,8 @@ class AuthService extends ChangeNotifier {
     final nextProfile = StudentProfile(
       name: cleanName,
       email: normalizedEmail,
-      institution: institution.trim().isEmpty
-          ? 'University Student'
-          : institution.trim(),
-      major: major.trim().isEmpty ? 'Computer Science' : major.trim(),
+      institution: institution.trim(),
+      major: major.trim(),
     );
 
     final created = _StoredAccount(

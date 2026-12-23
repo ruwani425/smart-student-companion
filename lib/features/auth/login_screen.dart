@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../services/auth_service.dart';
+import '../../services/local_storage_service.dart';
 import '../dashboard/dashboard_screen.dart';
+import '../profile/edit_profile_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   final bool initialCreateMode;
@@ -47,8 +49,11 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _enterDashboard() {
+    final target = LocalStorageService.instance.profile.needsAcademicSetup
+        ? const EditProfileScreen(isOnboardingSetup: true)
+        : const DashboardScreen();
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const DashboardScreen()),
+      MaterialPageRoute(builder: (_) => target),
     );
   }
 
@@ -280,7 +285,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 _buildInput(
                   context,
                   controller: _majorController,
-                  hint: 'e.g., B.S. Computer Science',
+                  hint: 'e.g., B.Sc. Engineering, Business, CS',
                   icon: Icons.menu_book_outlined,
                 ),
               ],
