@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -8,7 +12,9 @@ import 'package:smart_student_companion/core/widgets/date_time_picker_field.dart
 import 'package:smart_student_companion/services/auth_service.dart';
 import 'package:smart_student_companion/services/local_storage_service.dart';
 import 'package:smart_student_companion/services/notification_service.dart';
+import 'package:smart_student_companion/services/study_assistant_service.dart';
 import 'package:smart_student_companion/services/study_ml_service.dart';
+import 'package:smart_student_companion/features/assistant/study_assistant_screen.dart';
 import 'package:smart_student_companion/features/auth/login_screen.dart';
 import 'package:smart_student_companion/features/assignments/add_assignment_screen.dart';
 import 'package:smart_student_companion/features/assignments/assignment_details_screen.dart';
@@ -707,5 +713,55 @@ void main() {
     expect(find.text('No notes yet'), findsOneWidget);
 
     storage.restoreDefaultsInMemory();
+  });
+
+  testWidgets('Hybrid Study Assistant handles offline ML, proxy AI, and fallback UI', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final assistant = StudyAssistantService.instance;
+    assistant.resetForTest();
+    await assistant.initialize();
+
+    await tester.pumpWidget(const MaterialApp(home: DashboardScreen()));
+    expect(find.text('Ask AI Study Assistant'), findsOneWidget);
+
+    await tester.pumpWidget(const MaterialApp(home: StudyAssistantScreen()));
+    expect(find.text('Study Assistant'), findsOneWidget);
+    expect(find.text('Offline ML'), findsOneWidget);
+
+    await tester.tap(find.text('ML Exam Forecast'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('On-Device ML Forecast'), findsOneWidget);
+
+    await assistant.updateCloudConfig(
+      proxyUrl: 'https://example-worker.workers.dev',
+      apiKey: '',
+    );
+    final mockProxyClient = MockClient(
+      (req) async => http.Response(
+        jsonEncode({'reply': 'Focus 45 min on Graph Traversal today.'}),
+        200,
+      ),
+    );
+    final cloudReply = await assistant.sendMessage(
+      'Explain BFS vs DFS',
+      httpClient: mockProxyClient,
+    );
+    expect(cloudReply.sourceLabel, 'Gemini AI (Proxy)');
+    expect(cloudReply.text, contains('Graph Traversal'));
+
+    final failingClient = MockClient(
+      (req) async => http.Response('error', 503),
+    );
+    final fallbackReply = await assistant.sendMessage(
+      'What are my deadlines?',
+      httpClient: failingClient,
+    );
+    expect(fallbackReply.sourceLabel, 'On-Device Assistant');
+    expect(fallbackReply.text, contains('pending assignment'));
+
+    assistant.resetForTest();
   });
 }
