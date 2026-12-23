@@ -16,5 +16,5 @@ class AiConfig {
     defaultValue: '',
   );
 
-  static const String geminiModel = 'gemini-2.5-flash';
+  static const String geminiModel = 'gemini-3.5-flash-lite';
 }
