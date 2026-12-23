@@ -10,6 +10,7 @@ import '../../services/local_storage_service.dart';
 import '../assignments/add_assignment_screen.dart';
 import '../assignments/assignment_details_screen.dart';
 import '../assignments/assignments_screen.dart';
+import '../assistant/study_assistant_screen.dart';
 import '../calendar/calendar_screen.dart';
 import '../exams/exams_screen.dart';
 import '../notes/create_note_screen.dart';
@@ -97,7 +98,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   _buildHeader(storage),
                   const SizedBox(height: 20),
                   _buildQuickActions(),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 14),
+                  _buildAssistantBanner(),
+                  const SizedBox(height: 22),
                   _buildSectionHeader(
                     title: 'Academic Overview',
                     trailingText: 'Fall Semester',
@@ -369,6 +372,74 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildAssistantBanner() {
+    final isDark = context.isDark;
+    return GestureDetector(
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const StudyAssistantScreen()),
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF232B45) : const Color(0xFFECEBFF),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: isDark
+                ? AppColors.primaryLight.withValues(alpha: 0.35)
+                : const Color(0xFFDAD7FF),
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.auto_awesome_rounded,
+                color: Colors.white,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Ask AI Study Assistant',
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.bold,
+                      color: context.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Offline ML schedule insights • Optional Gemini AI',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: context.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: context.primaryColor,
+              size: 22,
+            ),
+          ],
+        ),
+      ),
     );
   }
 

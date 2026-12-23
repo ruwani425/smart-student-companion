@@ -6,6 +6,7 @@ import '../../core/widgets/app_bottom_nav.dart';
 import '../../core/widgets/profile_avatar.dart';
 import '../../services/local_storage_service.dart';
 import '../assignments/assignments_screen.dart';
+import '../assistant/study_assistant_screen.dart';
 import '../calendar/calendar_screen.dart';
 import '../dashboard/home_screen.dart';
 import '../exams/exams_screen.dart';
@@ -185,6 +186,18 @@ class _MoreScreenState extends State<MoreScreen> {
                     ),
                     child: Column(
                       children: [
+                        _buildMenuItem(
+                          icon: Icons.auto_awesome_rounded,
+                          iconColor: context.primaryColor,
+                          title: 'AI Study Assistant',
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const StudyAssistantScreen(),
+                            ),
+                          ),
+                        ),
+                        _buildDivider(dividerColor),
                         _buildMenuItem(
                           icon: Icons.timer_outlined,
                           iconColor: context.primaryColor,
