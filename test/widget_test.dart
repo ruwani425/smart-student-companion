@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:smart_student_companion/core/theme/app_colors.dart';
 import 'package:smart_student_companion/core/theme/theme_controller.dart';
+import 'package:smart_student_companion/core/widgets/date_time_picker_field.dart';
 import 'package:smart_student_companion/services/auth_service.dart';
 import 'package:smart_student_companion/services/local_storage_service.dart';
 import 'package:smart_student_companion/services/notification_service.dart';
@@ -40,6 +41,10 @@ import 'package:smart_student_companion/main.dart';
 import 'package:smart_student_companion/features/onboarding/onboarding_screen.dart';
 
 void main() {
+  setUp(() {
+    LocalStorageService.instance.restoreDefaultsInMemory();
+  });
+
   testWidgets('Splash screen auto-advances to onboarding after 1500ms', (
     WidgetTester tester,
   ) async {
@@ -79,7 +84,7 @@ void main() {
       const SmartStudentCompanionApp(home: DashboardScreen()),
     );
 
-    expect(find.text('Good Morning, Alex!'), findsOneWidget);
+    expect(find.text('Good Morning, Student!'), findsOneWidget);
     expect(find.text('Academic Overview'), findsOneWidget);
     expect(find.text('Data Structures'), findsOneWidget);
     expect(find.text('Linear Algebra'), findsOneWidget);
@@ -169,7 +174,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: EditProfileScreen()));
 
     expect(find.text('Edit Profile'), findsOneWidget);
-    expect(find.text('Alex Rivera'), findsOneWidget);
+    expect(find.text('Student'), findsOneWidget);
     expect(find.text('Save Changes'), findsOneWidget);
   });
 
@@ -178,7 +183,7 @@ void main() {
   ) async {
     await tester.pumpWidget(const MaterialApp(home: MoreScreen()));
 
-    expect(find.text('Alex Rivera'), findsOneWidget);
+    expect(find.text('Student'), findsOneWidget);
     expect(find.text('Study Planner & Focus'), findsOneWidget);
     expect(find.text('Progress & Analytics'), findsOneWidget);
     expect(find.text('Settings & Local Backup'), findsOneWidget);
@@ -190,8 +195,8 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: AnalyticsScreen()));
 
     expect(find.text('Progress & Analytics'), findsOneWidget);
-    expect(find.text('82%'), findsOneWidget);
-    expect(find.text('5.0 hrs'), findsOneWidget);
+    expect(find.text('25%'), findsOneWidget);
+    expect(find.text('1.5 hrs'), findsOneWidget);
     expect(find.text('Weekly Study Hours'), findsOneWidget);
     expect(find.text('Subject Breakdown'), findsOneWidget);
   });
@@ -216,8 +221,8 @@ void main() {
 
     expect(find.text('December 2026'), findsOneWidget);
     expect(find.text('Events on Fri, Dec 18'), findsOneWidget);
-    expect(find.text('Data Structures Lecture'), findsOneWidget);
     expect(find.text('Linear Algebra Review'), findsOneWidget);
+    expect(find.text('Data Structures starts at 10:00 AM'), findsOneWidget);
   });
 
   testWidgets('Lecture details renders schedule and delete button', (
@@ -269,7 +274,8 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: AddLectureScreen()));
 
     expect(find.text('Add Lecture'), findsOneWidget);
-    expect(find.text('CS 202 — Data Structures'), findsOneWidget);
+    expect(find.text('Subject Name'), findsOneWidget);
+    expect(find.text('Lecture Title'), findsOneWidget);
     expect(find.text('Friday'), findsOneWidget);
     expect(find.text('Save Lecture'), findsOneWidget);
   });
@@ -325,8 +331,8 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: StudentProfileScreen()));
 
     expect(find.text('Student Profile'), findsOneWidget);
-    expect(find.text('Alex Rivera'), findsOneWidget);
-    expect(find.text('Pacific Institute of Technology'), findsOneWidget);
+    expect(find.text('Student'), findsOneWidget);
+    expect(find.text('University Student'), findsOneWidget);
     expect(find.text('Edit Profile'), findsOneWidget);
   });
 
@@ -603,11 +609,11 @@ void main() {
 
     expect(find.text('Welcome Back'), findsOneWidget);
     expect(find.text('Continue with Google'), findsOneWidget);
-    expect(find.text('Continue Offline (Demo Profile)'), findsOneWidget);
+    expect(find.text('Continue Offline (Demo Profile)'), findsNothing);
 
     await tester.enterText(
       find.byType(TextField).at(0),
-      'alex.rivera@pacifictech.edu',
+      'student@university.edu',
     );
     await tester.enterText(find.byType(TextField).at(1), 'wrongpass');
     await tester.tap(find.widgetWithText(ElevatedButton, 'Sign In'));
@@ -638,5 +644,67 @@ void main() {
 
     AuthService.instance.resetForTest();
     LocalStorageService.instance.restoreDefaultsInMemory();
+  });
+
+  testWidgets('Alarm-style time picker selects AM/PM time cleanly', (
+    WidgetTester tester,
+  ) async {
+    expect(
+      DateTimePickerHelper.formatTime12Hour(const TimeOfDay(hour: 0, minute: 5)),
+      '12:05 AM',
+    );
+    expect(
+      DateTimePickerHelper.formatTime12Hour(const TimeOfDay(hour: 23, minute: 59)),
+      '11:59 PM',
+    );
+    expect(
+      DateTimePickerHelper.parseTimeOfDay('04:15 PM'),
+      const TimeOfDay(hour: 16, minute: 15),
+    );
+
+    await tester.pumpWidget(const MaterialApp(home: AddReminderScreen()));
+
+    await tester.tap(find.widgetWithText(PickerFormField, '08:30 AM'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Select Reminder Time'), findsOneWidget);
+    expect(find.text('AM'), findsWidgets);
+    expect(find.text('PM'), findsWidgets);
+
+    await tester.tap(find.text('02:00 PM'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Set Time'));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(PickerFormField, '02:00 PM'), findsOneWidget);
+  });
+
+  testWidgets('Fresh launch starts clean without mock data', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = LocalStorageService.instance;
+    storage.clearInMemoryForTest();
+    await storage.initialize();
+
+    expect(storage.assignments, isEmpty);
+    expect(storage.lectures, isEmpty);
+    expect(storage.exams, isEmpty);
+    expect(storage.notes, isEmpty);
+    expect(storage.studySessions, isEmpty);
+    expect(storage.reminders, isEmpty);
+
+    await tester.pumpWidget(const MaterialApp(home: AnalyticsScreen()));
+    expect(find.text('0%'), findsOneWidget);
+    expect(find.text('0.0 hrs'), findsOneWidget);
+
+    await tester.pumpWidget(const MaterialApp(home: NotificationsScreen()));
+    expect(find.text('No reminders yet'), findsOneWidget);
+
+    await tester.pumpWidget(const MaterialApp(home: NotesScreen()));
+    expect(find.text('No notes yet'), findsOneWidget);
+
+    storage.restoreDefaultsInMemory();
   });
 }
