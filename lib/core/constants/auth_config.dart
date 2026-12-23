@@ -10,6 +10,7 @@ class AuthConfig {
 
   static const String googleServerClientId = String.fromEnvironment(
     'GOOGLE_SERVER_CLIENT_ID',
-    defaultValue: '',
+    defaultValue:
+        '1048527848178-rvpp9o6vukcoi20jttkuerktqqit548e.apps.googleusercontent.com',
   );
 }
