@@ -27,7 +27,9 @@ class NoteOcrService {
 
     final XFile? picked = await _picker.pickImage(
       source: source,
-      imageQuality: 90,
+      maxWidth: 1920,
+      maxHeight: 1920,
+      imageQuality: 88,
     );
     if (picked == null) return null;
 

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -67,10 +68,18 @@ class _CreateNoteScreenState extends State<CreateNoteScreen> {
           ),
         ),
       );
-    } catch (_) {
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      final msg = e.code == 'camera_access_denied'
+          ? 'Camera permission denied. Allow Camera access in phone Settings.'
+          : e.code == 'photo_access_denied'
+          ? 'Gallery permission denied. Allow Photos access in phone Settings.'
+          : 'Scan failed (${e.code}): ${e.message ?? 'Try another clear photo'}';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to scan text from image')),
+        SnackBar(content: Text('Failed to scan text from image: $e')),
       );
     } finally {
       if (mounted) {
