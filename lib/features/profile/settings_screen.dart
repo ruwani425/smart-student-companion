@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../core/widgets/circular_icon_button.dart';
+import '../../services/auth_service.dart';
 import '../../services/local_storage_service.dart';
+import '../auth/login_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -460,6 +462,47 @@ class SettingsScreen extends StatelessWidget {
                           size: 22,
                         ),
                       ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        await AuthService.instance.signOut();
+                        if (!context.mounted) return;
+                        Navigator.of(context).pushAndRemoveUntil(
+                          MaterialPageRoute(
+                            builder: (_) => const LoginScreen(),
+                          ),
+                          (route) => false,
+                        );
+                      },
+                      icon: Icon(
+                        Icons.logout_rounded,
+                        size: 19,
+                        color: isDark
+                            ? const Color(0xFFFCA5A5)
+                            : AppColors.dangerDark,
+                      ),
+                      label: Text(
+                        'Sign Out',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: isDark
+                              ? const Color(0xFFFCA5A5)
+                              : AppColors.dangerDark,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: surfaceColor,
+                        side: BorderSide(color: borderColor),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
                     ),
                   ),
                 ],

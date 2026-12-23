@@ -6,8 +6,8 @@ import '../../models/student_profile.dart';
 import '../theme/app_colors.dart';
 import '../utils/local_image_helper.dart';
 
-/// Displays the user's saved device gallery/camera photo if present,
-/// falling back gracefully to the default avatar asset/icon offline.
+/// Displays the user's saved device photo, Google account photo, or fallback
+/// avatar cleanly across light, dark, and offline states.
 class ProfileAvatar extends StatelessWidget {
   final StudentProfile profile;
   final double size;
@@ -57,6 +57,12 @@ class ProfileAvatar extends StatelessWidget {
       } catch (_) {
         content = fallbackWidget;
       }
+    } else if (profile.avatarUrl != null && profile.avatarUrl!.isNotEmpty) {
+      content = Image.network(
+        profile.avatarUrl!,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => fallbackWidget,
+      );
     } else {
       content = Image.network(
         defaultAvatarUrl,

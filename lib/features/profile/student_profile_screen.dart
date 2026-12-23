@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/circular_icon_button.dart';
 import '../../core/widgets/profile_avatar.dart';
+import '../../services/auth_service.dart';
 import '../../services/local_storage_service.dart';
+import '../auth/login_screen.dart';
 import 'edit_profile_screen.dart';
 
 class StudentProfileScreen extends StatelessWidget {
@@ -193,13 +195,64 @@ class StudentProfileScreen extends StatelessWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                  child: Text(
-                    'Profile stored locally on this Android device.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: context.textSecondary,
-                    ),
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            await AuthService.instance.signOut();
+                            if (!context.mounted) return;
+                            Navigator.of(context).pushAndRemoveUntil(
+                              MaterialPageRoute(
+                                builder: (_) => const LoginScreen(),
+                              ),
+                              (route) => false,
+                            );
+                          },
+                          icon: Icon(
+                            Icons.logout_rounded,
+                            size: 18,
+                            color: isDark
+                                ? const Color(0xFFFCA5A5)
+                                : AppColors.dangerDark,
+                          ),
+                          label: Text(
+                            'Sign Out',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: isDark
+                                  ? const Color(0xFFFCA5A5)
+                                  : AppColors.dangerDark,
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: isDark
+                                ? AppColors.danger.withValues(alpha: 0.16)
+                                : AppColors.dangerSurface,
+                            side: BorderSide(
+                              color: isDark
+                                  ? const Color(0xFF991B1B)
+                                  : const Color(0xFFFCA5A5),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Profile stored locally on this Android device.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: context.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

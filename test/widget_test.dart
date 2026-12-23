@@ -4,9 +4,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:smart_student_companion/core/theme/app_colors.dart';
 import 'package:smart_student_companion/core/theme/theme_controller.dart';
+import 'package:smart_student_companion/services/auth_service.dart';
 import 'package:smart_student_companion/services/local_storage_service.dart';
 import 'package:smart_student_companion/services/notification_service.dart';
 import 'package:smart_student_companion/services/study_ml_service.dart';
+import 'package:smart_student_companion/features/auth/login_screen.dart';
 import 'package:smart_student_companion/features/assignments/add_assignment_screen.dart';
 import 'package:smart_student_companion/features/assignments/assignment_details_screen.dart';
 import 'package:smart_student_companion/features/assignments/assignments_empty_screen.dart';
@@ -588,5 +590,53 @@ void main() {
 
     expect(find.text('Scan with Camera (ML Kit)'), findsOneWidget);
     expect(find.text('Scan from Gallery Photo'), findsOneWidget);
+  });
+
+  testWidgets('Login screen supports manual sign in, registration, and Google option', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    AuthService.instance.resetForTest();
+    LocalStorageService.instance.restoreDefaultsInMemory();
+
+    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+
+    expect(find.text('Welcome Back'), findsOneWidget);
+    expect(find.text('Continue with Google'), findsOneWidget);
+    expect(find.text('Continue Offline (Demo Profile)'), findsOneWidget);
+
+    await tester.enterText(
+      find.byType(TextField).at(0),
+      'alex.rivera@pacifictech.edu',
+    );
+    await tester.enterText(find.byType(TextField).at(1), 'wrongpass');
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign In'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Invalid email or password.'), findsOneWidget);
+
+    final regResult = await AuthService.instance.registerManual(
+      name: 'Nethmi Fernando',
+      email: 'nethmi@uni.edu',
+      password: 'password123',
+      institution: 'SLIIT',
+      major: 'B.Sc. Software Engineering',
+    );
+    expect(regResult.success, isTrue);
+    expect(LocalStorageService.instance.profile.name, 'Nethmi Fernando');
+
+    await AuthService.instance.applyGoogleAccountProfile(
+      displayName: 'Nethmi Google',
+      email: 'nethmi.g@gmail.com',
+      photoUrl: 'https://example.com/photo.jpg',
+    );
+    expect(LocalStorageService.instance.profile.name, 'Nethmi Google');
+    expect(
+      LocalStorageService.instance.profile.avatarUrl,
+      'https://example.com/photo.jpg',
+    );
+
+    AuthService.instance.resetForTest();
+    LocalStorageService.instance.restoreDefaultsInMemory();
   });
 }
