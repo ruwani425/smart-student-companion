@@ -69,19 +69,28 @@ class AboutScreen extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    Container(
-                      width: 80,
-                      height: 80,
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? AppColors.primaryLight.withValues(alpha: 0.2)
-                            : AppColors.primarySoft,
-                        borderRadius: BorderRadius.circular(22),
-                      ),
-                      child: Icon(
-                        Icons.school_rounded,
-                        size: 36,
-                        color: context.primaryColor,
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(22),
+                      child: SizedBox(
+                        width: 80,
+                        height: 80,
+                        child: Image.asset(
+                          'assets/images/app_logo.png',
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Container(
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? AppColors.primaryLight.withValues(alpha: 0.2)
+                                  : AppColors.primarySoft,
+                              borderRadius: BorderRadius.circular(22),
+                            ),
+                            child: Icon(
+                              Icons.school_rounded,
+                              size: 36,
+                              color: context.primaryColor,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 18),
