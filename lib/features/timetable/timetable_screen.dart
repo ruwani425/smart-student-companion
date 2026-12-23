@@ -19,17 +19,48 @@ class TimetableScreen extends StatefulWidget {
 }
 
 class _TimetableScreenState extends State<TimetableScreen> {
-  int _selectedDayIndex = 4;
-
-  static const _days = [
-    (day: 'Mon', date: '14', full: 'Monday'),
-    (day: 'Tue', date: '15', full: 'Tuesday'),
-    (day: 'Wed', date: '16', full: 'Wednesday'),
-    (day: 'Thu', date: '17', full: 'Thursday'),
-    (day: 'Fri', date: '18', full: 'Friday'),
-    (day: 'Sat', date: '19', full: 'Saturday'),
-    (day: 'Sun', date: '20', full: 'Sunday'),
+  static const _shortMonths = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
+  static const _dayNames = [
+    (day: 'Mon', full: 'Monday'),
+    (day: 'Tue', full: 'Tuesday'),
+    (day: 'Wed', full: 'Wednesday'),
+    (day: 'Thu', full: 'Thursday'),
+    (day: 'Fri', full: 'Friday'),
+    (day: 'Sat', full: 'Saturday'),
+    (day: 'Sun', full: 'Sunday'),
+  ];
+
+  late int _selectedDayIndex;
+  late final DateTime _weekMonday;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _selectedDayIndex = now.weekday - 1;
+    _weekMonday = DateTime(now.year, now.month, now.day)
+        .subtract(Duration(days: now.weekday - 1));
+  }
+
+  String get _weekRangeLabel {
+    final sunday = _weekMonday.add(const Duration(days: 6));
+    final start = '${_shortMonths[_weekMonday.month - 1]} ${_weekMonday.day}';
+    final end = '${_shortMonths[sunday.month - 1]} ${sunday.day}';
+    return 'Current Week • $start – $end';
+  }
 
   void _onNavTap(int index) {
     if (index == 1) return;
@@ -107,7 +138,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
   Widget build(BuildContext context) {
     final storage = LocalStorageService.instance;
     final isDark = context.isDark;
-    final selectedDayFull = _days[_selectedDayIndex].full;
+    final selectedDayFull = _dayNames[_selectedDayIndex].full;
 
     return ListenableBuilder(
       listenable: storage,
@@ -132,7 +163,7 @@ class _TimetableScreenState extends State<TimetableScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Week 12 • Dec 14 – Dec 20',
+                              _weekRangeLabel,
                               style: TextStyle(
                                 fontSize: 13,
                                 color: context.textSecondary,
@@ -207,10 +238,11 @@ class _TimetableScreenState extends State<TimetableScreen> {
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: List.generate(_days.length, (i) {
+                      children: List.generate(_dayNames.length, (i) {
+                        final date = _weekMonday.add(Duration(days: i));
                         return _buildDayItem(
-                          _days[i].day,
-                          _days[i].date,
+                          _dayNames[i].day,
+                          date.day.toString(),
                           _selectedDayIndex == i,
                           () => setState(() => _selectedDayIndex = i),
                         );

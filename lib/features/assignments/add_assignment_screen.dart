@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/circular_icon_button.dart';
 import '../../core/widgets/date_time_picker_field.dart';
+import '../../core/widgets/subject_picker_field.dart';
 import '../../models/assignment.dart';
 import '../../services/local_storage_service.dart';
 
@@ -16,17 +17,10 @@ class AddAssignmentScreen extends StatefulWidget {
 }
 
 class _AddAssignmentScreenState extends State<AddAssignmentScreen> {
-  static const _subjects = [
-    'CS 301 — Operating Systems',
-    'CS 202 — Data Structures',
-    'MATH 204 — Linear Algebra',
-    'CS 240 — Database Systems',
-  ];
-
-  late String _selectedSubject;
   late String _selectedPriority;
 
   late final TextEditingController _titleController;
+  late final TextEditingController _subjectController;
   late final TextEditingController _dateController;
   late final TextEditingController _timeController;
   late final TextEditingController _notesController;
@@ -36,13 +30,10 @@ class _AddAssignmentScreenState extends State<AddAssignmentScreen> {
     super.initState();
     final existing = widget.existingAssignment;
     if (existing != null) {
-      _selectedSubject = _subjects.firstWhere(
-        (s) => s.startsWith(existing.courseCode),
-        orElse: () => _subjects[0],
-      );
       _selectedPriority = existing.priority;
       final parts = existing.dueDate.split(',');
       _titleController = TextEditingController(text: existing.title);
+      _subjectController = TextEditingController(text: existing.courseCode);
       _dateController = TextEditingController(
         text: parts.isNotEmpty ? parts[0].trim() : '12/21/2026',
       );
@@ -51,9 +42,9 @@ class _AddAssignmentScreenState extends State<AddAssignmentScreen> {
       );
       _notesController = TextEditingController(text: existing.notes);
     } else {
-      _selectedSubject = _subjects[0];
       _selectedPriority = 'High';
       _titleController = TextEditingController();
+      _subjectController = TextEditingController();
       _dateController = TextEditingController(
         text: DateTimePickerHelper.formatDate(
           DateTime.now(),
@@ -68,6 +59,7 @@ class _AddAssignmentScreenState extends State<AddAssignmentScreen> {
   @override
   void dispose() {
     _titleController.dispose();
+    _subjectController.dispose();
     _dateController.dispose();
     _timeController.dispose();
     _notesController.dispose();
@@ -83,7 +75,8 @@ class _AddAssignmentScreenState extends State<AddAssignmentScreen> {
       return;
     }
 
-    final courseCode = _selectedSubject.split('—').first.trim();
+    final rawCourse = _subjectController.text.split('—').first.trim();
+    final courseCode = rawCourse.isEmpty ? 'General' : rawCourse;
     final dueDate =
         '${_dateController.text.trim()}, ${_timeController.text.trim()}';
     final storage = LocalStorageService.instance;
@@ -163,50 +156,14 @@ class _AddAssignmentScreenState extends State<AddAssignmentScreen> {
                     _buildTextField(
                       context,
                       _titleController,
-                      hintText: 'e.g., Operating Systems Lab 4',
+                      hintText: 'e.g., Problem Set 4 / Case Study',
                     ),
                     const SizedBox(height: 16),
                     _buildLabel(context, 'Subject'),
                     const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: context.surfaceColor,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: context.borderColor),
-                      ),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          value: _selectedSubject,
-                          dropdownColor: context.surfaceColor,
-                          isExpanded: true,
-                          icon: Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            color: context.textSecondary,
-                          ),
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: context.textPrimary,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          items: _subjects
-                              .map(
-                                (s) => DropdownMenuItem(
-                                  value: s,
-                                  child: Text(s),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (value) {
-                            if (value != null) {
-                              setState(() => _selectedSubject = value);
-                            }
-                          },
-                        ),
-                      ),
+                    SubjectPickerField(
+                      controller: _subjectController,
+                      hintText: 'e.g., ENG 101 — Engineering Design',
                     ),
                     const SizedBox(height: 16),
                     Row(

@@ -76,15 +76,33 @@ class _HomeScreenState extends State<HomeScreen> {
     return ListenableBuilder(
       listenable: storage,
       builder: (context, _) {
-        final todayLectures = storage.lectures
-            .where((l) => l.dayOfWeek == 'Friday')
+        const weekdays = [
+          'Monday',
+          'Tuesday',
+          'Wednesday',
+          'Thursday',
+          'Friday',
+          'Saturday',
+          'Sunday',
+        ];
+        final todayName = weekdays[DateTime.now().weekday - 1];
+        final lecturesForToday = storage.lectures
+            .where((l) => l.dayOfWeek == todayName)
+            .toList();
+        final showingToday = lecturesForToday.isNotEmpty;
+        final todayLectures = (showingToday
+                ? lecturesForToday
+                : storage.lectures)
             .take(2)
             .toList();
         final Assignment? featuredAssignment = storage.assignments.isEmpty
             ? null
             : storage.assignments.firstWhere(
-                (a) => a.id == 'a2',
-                orElse: () => storage.assignments.first,
+                (a) => !a.isCompleted && a.status != 'Overdue',
+                orElse: () => storage.assignments.firstWhere(
+                  (a) => !a.isCompleted,
+                  orElse: () => storage.assignments.first,
+                ),
               );
 
         return Scaffold(
@@ -103,14 +121,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 22),
                   _buildSectionHeader(
                     title: 'Academic Overview',
-                    trailingText: 'Fall Semester',
+                    trailingText: 'Current Semester',
                     trailingColor: context.textSecondary,
                   ),
                   const SizedBox(height: 12),
                   _buildOverviewGrid(storage),
                   const SizedBox(height: 24),
                   _buildSectionHeader(
-                    title: "Today's Lectures",
+                    title: showingToday ? "Today's Lectures" : 'Upcoming Lectures',
                     trailingText: 'View All',
                     trailingColor: context.primaryColor,
                     onTrailingTap: () => _onNavTap(1),
@@ -423,7 +441,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Gemini AI + On-Device ML study coach',
+                    'Ask about subjects, deadlines, or study plans',
                     style: TextStyle(
                       fontSize: 12,
                       color: context.textSecondary,

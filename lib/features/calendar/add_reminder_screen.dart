@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/circular_icon_button.dart';
 import '../../core/widgets/date_time_picker_field.dart';
+import '../../core/widgets/subject_picker_field.dart';
 import '../../services/notification_service.dart';
 
 class AddReminderScreen extends StatefulWidget {
@@ -13,20 +14,14 @@ class AddReminderScreen extends StatefulWidget {
 }
 
 class _AddReminderScreenState extends State<AddReminderScreen> {
-  static const _courses = [
-    'CS 202 — Data Structures & Algorithms',
-    'MATH 204 — Linear Algebra',
-    'CS 301 — Operating Systems',
-    'General / Personal',
-  ];
   static const _repeatOptions = ['Once', 'Daily', 'Weekly', 'Custom'];
 
-  String _selectedCourse = _courses[0];
   String _selectedRepeat = 'Once';
   bool _priorityAlarm = true;
   bool _earlyPreAlert = false;
 
   late final TextEditingController _titleController;
+  late final TextEditingController _courseController;
   late final TextEditingController _dateController;
   late final TextEditingController _timeController;
   late final TextEditingController _noteController;
@@ -35,6 +30,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
   void initState() {
     super.initState();
     _titleController = TextEditingController();
+    _courseController = TextEditingController();
     _dateController = TextEditingController(
       text: DateTimePickerHelper.formatDate(
         DateTime.now(),
@@ -48,6 +44,7 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
   @override
   void dispose() {
     _titleController.dispose();
+    _courseController.dispose();
     _dateController.dispose();
     _timeController.dispose();
     _noteController.dispose();
@@ -63,7 +60,8 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
       return;
     }
 
-    final courseCode = _selectedCourse.split('—').first.trim();
+    final rawCourse = _courseController.text.split('—').first.trim();
+    final courseCode = rawCourse.isEmpty ? 'General' : rawCourse;
     await NotificationService.instance.scheduleReminder(
       title: title,
       courseCode: courseCode,
@@ -172,46 +170,10 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                     const SizedBox(height: 16),
                     _buildLabel(context, 'Course or Category'),
                     const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: context.surfaceColor,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: context.borderColor),
-                      ),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          value: _selectedCourse,
-                          dropdownColor: context.surfaceColor,
-                          isExpanded: true,
-                          icon: Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            color: context.textSecondary,
-                          ),
-                          style: TextStyle(
-                            fontSize: 14.5,
-                            color: context.textPrimary,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          items: _courses
-                              .map(
-                                (c) => DropdownMenuItem(
-                                  value: c,
-                                  child: Text(
-                                    c,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (v) {
-                            if (v != null) setState(() => _selectedCourse = v);
-                          },
-                        ),
-                      ),
+                    SubjectPickerField(
+                      controller: _courseController,
+                      hintText: 'e.g., ENG 101 or Personal',
+                      includeGeneralOption: true,
                     ),
                     const SizedBox(height: 16),
                     Row(

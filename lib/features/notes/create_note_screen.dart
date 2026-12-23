@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/circular_icon_button.dart';
+import '../../core/widgets/subject_picker_field.dart';
 import '../../models/note.dart';
 import '../../services/local_storage_service.dart';
 import '../../services/note_ocr_service.dart';
@@ -18,6 +19,7 @@ class CreateNoteScreen extends StatefulWidget {
 }
 
 class _CreateNoteScreenState extends State<CreateNoteScreen> {
+  late final TextEditingController _courseController;
   late final TextEditingController _titleController;
   late final TextEditingController _contentController;
   late bool _isPinned;
@@ -27,6 +29,7 @@ class _CreateNoteScreenState extends State<CreateNoteScreen> {
   void initState() {
     super.initState();
     final existing = widget.existingNote;
+    _courseController = TextEditingController(text: existing?.courseCode ?? '');
     _titleController = TextEditingController(text: existing?.title ?? '');
     _contentController = TextEditingController(text: existing?.content ?? '');
     _isPinned = existing?.isPinned ?? true;
@@ -34,6 +37,7 @@ class _CreateNoteScreenState extends State<CreateNoteScreen> {
 
   @override
   void dispose() {
+    _courseController.dispose();
     _titleController.dispose();
     _contentController.dispose();
     super.dispose();
@@ -142,6 +146,8 @@ class _CreateNoteScreenState extends State<CreateNoteScreen> {
       return;
     }
 
+    final rawCourse = _courseController.text.split('—').first.trim();
+    final courseCode = rawCourse.isEmpty ? 'General' : rawCourse;
     final content = _contentController.text.trim();
     final storage = LocalStorageService.instance;
     final existing = widget.existingNote;
@@ -149,6 +155,7 @@ class _CreateNoteScreenState extends State<CreateNoteScreen> {
     if (existing != null) {
       await storage.updateNote(
         existing.copyWith(
+          courseCode: courseCode,
           title: title,
           content: content,
           updatedAt: 'Updated Today',
@@ -159,7 +166,7 @@ class _CreateNoteScreenState extends State<CreateNoteScreen> {
       await storage.addNote(
         Note(
           id: storage.nextId('note'),
-          courseCode: 'CS 202',
+          courseCode: courseCode,
           title: title,
           content: content,
           updatedAt: 'Updated Today',
@@ -241,42 +248,20 @@ class _CreateNoteScreenState extends State<CreateNoteScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? AppColors.accentPurple.withValues(alpha: 0.22)
-                                : AppColors.accentPurpleSoft,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            'CS 202 • Data Structures',
-                            style: TextStyle(
-                              color: isDark
-                                  ? const Color(0xFFD8B4FE)
-                                  : const Color(0xFF581C87),
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          'Saved locally',
-                          style: TextStyle(
-                            color: context.textSecondary,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
+                    Text(
+                      'Course / Subject',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.bold,
+                        color: context.textPrimary,
+                      ),
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 8),
+                    SubjectPickerField(
+                      controller: _courseController,
+                      hintText: 'e.g., BIO 101 or CS 202',
+                    ),
+                    const SizedBox(height: 16),
                     Text(
                       'Note Title',
                       style: TextStyle(
@@ -294,7 +279,7 @@ class _CreateNoteScreenState extends State<CreateNoteScreen> {
                         fontWeight: FontWeight.w500,
                       ),
                       decoration: InputDecoration(
-                        hintText: 'e.g., Dijkstra vs Bellman-Ford',
+                        hintText: 'e.g., Key Concepts Summary',
                         hintStyle: TextStyle(
                           color: context.textSecondary,
                           fontSize: 14.5,

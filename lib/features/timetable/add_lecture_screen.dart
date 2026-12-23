@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/circular_icon_button.dart';
 import '../../core/widgets/date_time_picker_field.dart';
+import '../../core/widgets/subject_picker_field.dart';
 import '../../models/lecture.dart';
 import '../../services/local_storage_service.dart';
 
@@ -170,10 +171,9 @@ class _AddLectureScreenState extends State<AddLectureScreen> {
                   children: [
                     _buildLabel(context, 'Subject Name'),
                     const SizedBox(height: 8),
-                    _buildTextField(
-                      context,
-                      _subjectController,
-                      hintText: 'e.g., CS 202 — Data Structures',
+                    SubjectPickerField(
+                      controller: _subjectController,
+                      hintText: 'e.g., ME 201 — Thermodynamics',
                     ),
                     const SizedBox(height: 16),
                     _buildLabel(context, 'Lecture Title'),

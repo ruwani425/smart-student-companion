@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_bottom_nav.dart';
+import '../../core/widgets/date_time_picker_field.dart';
 import '../../services/local_storage_service.dart';
 import '../assignments/assignments_screen.dart';
 import '../dashboard/home_screen.dart';
@@ -18,8 +19,55 @@ class CalendarScreen extends StatefulWidget {
 }
 
 class _CalendarScreenState extends State<CalendarScreen> {
+  static const List<String> _fullMonths = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+  static const List<String> _shortMonths = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  static const List<String> _shortWeekdays = [
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
+  ];
+
   String _viewMode = 'Month';
-  String _selectedDay = '18';
+  late DateTime _focusedMonth;
+  late DateTime _selectedDate;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _focusedMonth = DateTime(now.year, now.month, 1);
+    _selectedDate = DateTime(now.year, now.month, now.day);
+  }
 
   void _onNavTap(int index) {
     if (index == 3) return;
@@ -55,20 +103,50 @@ class _CalendarScreenState extends State<CalendarScreen> {
     }
   }
 
+  String get _monthTitle =>
+      '${_fullMonths[_focusedMonth.month - 1]} ${_focusedMonth.year}';
+
   String get _selectedDayTitle {
-    const weekdays = {
-      '14': 'Mon, Dec 14',
-      '15': 'Tue, Dec 15',
-      '16': 'Wed, Dec 16',
-      '17': 'Thu, Dec 17',
-      '18': 'Fri, Dec 18',
-      '19': 'Sat, Dec 19',
-      '20': 'Sun, Dec 20',
-      '21': 'Mon, Dec 21',
-      '22': 'Tue, Dec 22',
-      '27': 'Sun, Dec 27',
-    };
-    return weekdays[_selectedDay] ?? 'Dec $_selectedDay';
+    final wd = _shortWeekdays[_selectedDate.weekday - 1];
+    final mon = _shortMonths[_selectedDate.month - 1];
+    return '$wd, $mon ${_selectedDate.day}';
+  }
+
+  bool _sameDate(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  bool _matchesDateString(String raw, DateTime target) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return false;
+    final datePart = trimmed.contains(',') && trimmed.contains('/')
+        ? trimmed.split(',').first.trim()
+        : trimmed.replaceAll(RegExp(r',\s*\d{1,2}:\d{2}\s*(AM|PM)?$'), '').trim();
+    final parsed = DateTimePickerHelper.parseDate(
+      datePart,
+      fallback: DateTime(1900),
+    );
+    if (parsed.year != 1900) {
+      return _sameDate(parsed, target);
+    }
+    final shortMon = _shortMonths[target.month - 1];
+    return trimmed.contains('$shortMon ${target.day}') ||
+        trimmed.contains('${target.month.toString().padLeft(2, '0')}/${target.day.toString().padLeft(2, '0')}/${target.year}');
+  }
+
+  Color? _dotColorForDate(LocalStorageService storage, DateTime date) {
+    if (storage.exams.any((e) => _matchesDateString(e.date, date))) {
+      return const Color(0xFFEF4444);
+    }
+    if (storage.assignments.any((a) => _matchesDateString(a.dueDate, date))) {
+      return const Color(0xFFF59E0B);
+    }
+    if (storage.studySessions.any((s) => _matchesDateString(s.date, date))) {
+      return AppColors.accentTeal;
+    }
+    if (storage.reminders.any((r) => _matchesDateString(r.date, date))) {
+      return context.primaryColor;
+    }
+    return null;
   }
 
   List<Widget> _buildEventsForSelectedDay(
@@ -78,8 +156,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final cards = <Widget>[];
 
     for (final session in storage.studySessions) {
-      if (session.date.contains('/$_selectedDay/') ||
-          session.date.contains(' $_selectedDay,')) {
+      if (_matchesDateString(session.date, _selectedDate)) {
         cards.add(
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -105,8 +182,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     }
 
     for (final exam in storage.exams) {
-      if (exam.date.contains(' $_selectedDay,') ||
-          exam.date.contains('/$_selectedDay/')) {
+      if (_matchesDateString(exam.date, _selectedDate)) {
         cards.add(
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -133,8 +209,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     }
 
     for (final a in storage.assignments) {
-      if (a.dueDate.contains(' $_selectedDay,') ||
-          a.dueDate.contains('/$_selectedDay/')) {
+      if (_matchesDateString(a.dueDate, _selectedDate)) {
         cards.add(
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -156,8 +231,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     }
 
     for (final r in storage.reminders) {
-      if (r.date.contains('$_selectedDay,') ||
-          r.date.contains('/$_selectedDay/')) {
+      if (_matchesDateString(r.date, _selectedDate)) {
         cards.add(
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -221,13 +295,45 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'December 2026',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: context.textPrimary,
-                        ),
+                      Row(
+                        children: [
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => setState(() {
+                              _focusedMonth = DateTime(
+                                _focusedMonth.year,
+                                _focusedMonth.month - 1,
+                                1,
+                              );
+                            }),
+                            icon: Icon(
+                              Icons.chevron_left_rounded,
+                              color: context.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            _monthTitle,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: context.textPrimary,
+                            ),
+                          ),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => setState(() {
+                              _focusedMonth = DateTime(
+                                _focusedMonth.year,
+                                _focusedMonth.month + 1,
+                                1,
+                              );
+                            }),
+                            icon: Icon(
+                              Icons.chevron_right_rounded,
+                              color: context.textPrimary,
+                            ),
+                          ),
+                        ],
                       ),
                       Container(
                         padding: const EdgeInsets.all(4),
@@ -278,94 +384,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         ),
                         const SizedBox(height: 12),
                         if (_viewMode == 'Month')
-                          Table(
-                            children: [
-                              TableRow(
-                                children: [
-                                  _buildDayCell('30', isMuted: true),
-                                  _buildDayCell('1'),
-                                  _buildDayCell('2'),
-                                  _buildDayCell('3'),
-                                  _buildDayCell('4'),
-                                  _buildDayCell('5'),
-                                  _buildDayCell('6'),
-                                ],
-                              ),
-                              TableRow(
-                                children: [
-                                  _buildDayCell('7'),
-                                  _buildDayCell('8'),
-                                  _buildDayCell('9'),
-                                  _buildDayCell('10'),
-                                  _buildDayCell('11'),
-                                  _buildDayCell('12'),
-                                  _buildDayCell('13'),
-                                ],
-                              ),
-                              TableRow(
-                                children: [
-                                  _buildDayCell('14'),
-                                  _buildDayCell('15'),
-                                  _buildDayCell('16'),
-                                  _buildDayCell(
-                                    '17',
-                                    dotColor: const Color(0xFFF59E0B),
-                                  ),
-                                  _buildDayCell(
-                                    '18',
-                                    dotColor: context.primaryColor,
-                                  ),
-                                  _buildDayCell(
-                                    '19',
-                                    dotColor: const Color(0xFFF59E0B),
-                                  ),
-                                  _buildDayCell('20'),
-                                ],
-                              ),
-                              TableRow(
-                                children: [
-                                  _buildDayCell(
-                                    '21',
-                                    dotColor: AppColors.accentTeal,
-                                  ),
-                                  _buildDayCell(
-                                    '22',
-                                    dotColor: const Color(0xFFEF4444),
-                                  ),
-                                  _buildDayCell('23'),
-                                  _buildDayCell('24'),
-                                  _buildDayCell('25'),
-                                  _buildDayCell('26'),
-                                  _buildDayCell(
-                                    '27',
-                                    dotColor: const Color(0xFFEF4444),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          )
+                          _buildMonthTable(storage)
                         else
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceAround,
-                            children: [
-                              _buildDayCell('14'),
-                              _buildDayCell('15'),
-                              _buildDayCell('16'),
-                              _buildDayCell(
-                                '17',
-                                dotColor: const Color(0xFFF59E0B),
-                              ),
-                              _buildDayCell(
-                                '18',
-                                dotColor: context.primaryColor,
-                              ),
-                              _buildDayCell(
-                                '19',
-                                dotColor: const Color(0xFFF59E0B),
-                              ),
-                              _buildDayCell('20'),
-                            ],
-                          ),
+                          _buildWeekRow(storage),
                         const SizedBox(height: 12),
                         Divider(height: 1, color: context.dividerColor),
                         const SizedBox(height: 12),
@@ -435,14 +456,61 @@ class _CalendarScreenState extends State<CalendarScreen> {
     );
   }
 
+  Widget _buildMonthTable(LocalStorageService storage) {
+    final firstWeekdayOffset = _focusedMonth.weekday - 1;
+    final daysInMonth = DateTime(
+      _focusedMonth.year,
+      _focusedMonth.month + 1,
+      0,
+    ).day;
+    final totalCells = ((firstWeekdayOffset + daysInMonth + 6) ~/ 7) * 7;
+    final startDate = _focusedMonth.subtract(Duration(days: firstWeekdayOffset));
+
+    final rows = <TableRow>[];
+    for (var rowStart = 0; rowStart < totalCells; rowStart += 7) {
+      rows.add(
+        TableRow(
+          children: List.generate(7, (col) {
+            final cellDate = startDate.add(Duration(days: rowStart + col));
+            final isCurrentMonth = cellDate.month == _focusedMonth.month;
+            return _buildDayCell(
+              cellDate,
+              isMuted: !isCurrentMonth,
+              dotColor: isCurrentMonth
+                  ? _dotColorForDate(storage, cellDate)
+                  : null,
+            );
+          }),
+        ),
+      );
+    }
+    return Table(children: rows);
+  }
+
+  Widget _buildWeekRow(LocalStorageService storage) {
+    final monday = _selectedDate.subtract(
+      Duration(days: _selectedDate.weekday - 1),
+    );
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceAround,
+      children: List.generate(7, (i) {
+        final cellDate = monday.add(Duration(days: i));
+        return _buildDayCell(
+          cellDate,
+          dotColor: _dotColorForDate(storage, cellDate),
+        );
+      }),
+    );
+  }
+
   Widget _buildDayCell(
-    String day, {
+    DateTime date, {
     bool isMuted = false,
     Color? dotColor,
   }) {
-    final isSelected = !isMuted && _selectedDay == day;
+    final isSelected = !isMuted && _sameDate(_selectedDate, date);
     return GestureDetector(
-      onTap: isMuted ? null : () => setState(() => _selectedDay = day),
+      onTap: isMuted ? null : () => setState(() => _selectedDate = date),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Column(
@@ -457,7 +525,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
               ),
               child: Center(
                 child: Text(
-                  day,
+                  date.day.toString(),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,

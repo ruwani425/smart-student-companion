@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/circular_icon_button.dart';
 import '../../core/widgets/date_time_picker_field.dart';
+import '../../core/widgets/subject_picker_field.dart';
 import '../../models/exam.dart';
 import '../../services/local_storage_service.dart';
 
@@ -16,11 +17,6 @@ class AddExamScreen extends StatefulWidget {
 }
 
 class _AddExamScreenState extends State<AddExamScreen> {
-  static const _subjects = [
-    'CS 202 — Algorithms & Complexity',
-    'MATH 204 — Linear Algebra',
-    'CS 301 — Operating Systems',
-  ];
   static const _examTypes = ['Written Final', 'Midterm', 'Practical Lab', 'Quiz'];
   static const _prepStatuses = [
     'Not Started (0%)',
@@ -29,10 +25,10 @@ class _AddExamScreenState extends State<AddExamScreen> {
     'Fully Prepared (100%)',
   ];
 
-  late String _selectedSubject;
   late String _selectedExamType;
   late String _selectedPrepStatus;
 
+  late final TextEditingController _subjectController;
   late final TextEditingController _dateController;
   late final TextEditingController _timeController;
   late final TextEditingController _durationController;
@@ -43,9 +39,10 @@ class _AddExamScreenState extends State<AddExamScreen> {
     super.initState();
     final existing = widget.existingExam;
     if (existing != null) {
-      _selectedSubject = _subjects.firstWhere(
-        (s) => s.startsWith(existing.courseCode),
-        orElse: () => _subjects[0],
+      _subjectController = TextEditingController(
+        text: existing.title.trim().isEmpty
+            ? existing.courseCode
+            : '${existing.courseCode} — ${existing.title}',
       );
       _selectedExamType = _examTypes.contains(existing.examType)
           ? existing.examType
@@ -66,7 +63,7 @@ class _AddExamScreenState extends State<AddExamScreen> {
       );
       _locationController = TextEditingController(text: existing.location);
     } else {
-      _selectedSubject = _subjects[0];
+      _subjectController = TextEditingController();
       _selectedExamType = _examTypes[0];
       _selectedPrepStatus = _prepStatuses[2];
       _dateController = TextEditingController(
@@ -83,6 +80,7 @@ class _AddExamScreenState extends State<AddExamScreen> {
 
   @override
   void dispose() {
+    _subjectController.dispose();
     _dateController.dispose();
     _timeController.dispose();
     _durationController.dispose();
@@ -98,12 +96,21 @@ class _AddExamScreenState extends State<AddExamScreen> {
   }
 
   Future<void> _saveExam() async {
-    final parts = _selectedSubject.split('—');
+    final rawSubject = _subjectController.text.trim();
+    if (rawSubject.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter the subject or exam name')),
+      );
+      return;
+    }
+    final parts = rawSubject.split('—');
     final courseCode = parts.first.trim();
-    final title = parts.length > 1 ? parts[1].trim() : courseCode;
+    final title = parts.length > 1 && parts[1].trim().isNotEmpty
+        ? parts[1].trim()
+        : courseCode;
     final duration = int.tryParse(_durationController.text.trim()) ?? 120;
     final location = _locationController.text.trim().isEmpty
-        ? 'Main Hall B'
+        ? 'Exam Hall'
         : _locationController.text.trim();
 
     final storage = LocalStorageService.instance;
@@ -184,13 +191,9 @@ class _AddExamScreenState extends State<AddExamScreen> {
                   children: [
                     _buildLabel(context, 'Subject'),
                     const SizedBox(height: 8),
-                    _buildDropdown(
-                      context: context,
-                      value: _selectedSubject,
-                      items: _subjects,
-                      onChanged: (v) {
-                        if (v != null) setState(() => _selectedSubject = v);
-                      },
+                    SubjectPickerField(
+                      controller: _subjectController,
+                      hintText: 'e.g., ME 201 — Thermodynamics',
                     ),
                     const SizedBox(height: 16),
                     _buildLabel(context, 'Exam Type'),
@@ -272,7 +275,7 @@ class _AddExamScreenState extends State<AddExamScreen> {
                               _buildTextField(
                                 context,
                                 _locationController,
-                                hintText: 'Main Hall B',
+                                hintText: 'e.g., Hall B / Room 204',
                               ),
                             ],
                           ),

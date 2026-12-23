@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/circular_icon_button.dart';
 import '../../core/widgets/date_time_picker_field.dart';
+import '../../core/widgets/subject_picker_field.dart';
 import '../../models/study_session.dart';
 import '../../services/local_storage_service.dart';
 
@@ -14,15 +15,9 @@ class AddStudySessionScreen extends StatefulWidget {
 }
 
 class _AddStudySessionScreenState extends State<AddStudySessionScreen> {
-  static const _subjects = [
-    'MATH 204 — Linear Algebra',
-    'CS 202 — Data Structures',
-    'CS 301 — Operating Systems',
-  ];
-
-  String _selectedSubject = _subjects[0];
   String _selectedDuration = '45 min';
 
+  late final TextEditingController _subjectController;
   late final TextEditingController _topicController;
   late final TextEditingController _dateController;
   late final TextEditingController _timeController;
@@ -31,6 +26,7 @@ class _AddStudySessionScreenState extends State<AddStudySessionScreen> {
   @override
   void initState() {
     super.initState();
+    _subjectController = TextEditingController();
     _topicController = TextEditingController();
     _dateController = TextEditingController(
       text: DateTimePickerHelper.formatDate(
@@ -44,6 +40,7 @@ class _AddStudySessionScreenState extends State<AddStudySessionScreen> {
 
   @override
   void dispose() {
+    _subjectController.dispose();
     _topicController.dispose();
     _dateController.dispose();
     _timeController.dispose();
@@ -60,7 +57,8 @@ class _AddStudySessionScreenState extends State<AddStudySessionScreen> {
       return;
     }
 
-    final courseCode = _selectedSubject.split('—').first.trim();
+    final rawCourse = _subjectController.text.split('—').first.trim();
+    final courseCode = rawCourse.isEmpty ? 'Study' : rawCourse;
     final mins = int.tryParse(_selectedDuration.split(' ').first) ?? 45;
     final storage = LocalStorageService.instance;
 
@@ -122,45 +120,9 @@ class _AddStudySessionScreenState extends State<AddStudySessionScreen> {
                   children: [
                     _buildLabel(context, 'Subject'),
                     const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: context.surfaceColor,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: context.borderColor),
-                      ),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          value: _selectedSubject,
-                          isExpanded: true,
-                          dropdownColor: context.surfaceColor,
-                          icon: Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            color: context.textSecondary,
-                          ),
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: context.textPrimary,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          items: _subjects
-                              .map(
-                                (s) => DropdownMenuItem(
-                                  value: s,
-                                  child: Text(s),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (value) {
-                            if (value != null) {
-                              setState(() => _selectedSubject = value);
-                            }
-                          },
-                        ),
-                      ),
+                    SubjectPickerField(
+                      controller: _subjectController,
+                      hintText: 'e.g., BIO 101 — Cell Biology',
                     ),
                     const SizedBox(height: 16),
                     _buildLabel(context, 'Session Topic'),
@@ -168,7 +130,7 @@ class _AddStudySessionScreenState extends State<AddStudySessionScreen> {
                     _buildTextField(
                       context,
                       _topicController,
-                      hintText: 'e.g., Eigenvalues & Problem Set 4',
+                      hintText: 'e.g., Chapter 4 Revision & Past Papers',
                     ),
                     const SizedBox(height: 16),
                     Row(

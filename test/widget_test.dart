@@ -103,6 +103,8 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: TimetableScreen()));
 
     expect(find.text('Weekly Timetable'), findsOneWidget);
+    await tester.tap(find.text('Fri'));
+    await tester.pump();
     expect(find.text('Data Structures'), findsOneWidget);
     expect(find.text('Linear Algebra'), findsOneWidget);
     expect(find.text('Operating Systems Lab'), findsOneWidget);
@@ -221,12 +223,14 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('Calendar screen renders December 2026 and daily events', (
+  testWidgets('Calendar screen renders dynamic month and daily events', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const MaterialApp(home: CalendarScreen()));
 
     expect(find.text('December 2026'), findsOneWidget);
+    await tester.tap(find.text('18'));
+    await tester.pump();
     expect(find.text('Events on Fri, Dec 18'), findsOneWidget);
     expect(find.text('Linear Algebra Review'), findsOneWidget);
     expect(find.text('Data Structures starts at 10:00 AM'), findsOneWidget);
@@ -249,17 +253,17 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: CreateNoteScreen()));
 
     expect(find.text('Create Note'), findsOneWidget);
-    expect(find.text('CS 202 • Data Structures'), findsOneWidget);
+    expect(find.text('Course / Subject'), findsOneWidget);
     expect(find.text('Save Note'), findsOneWidget);
   });
 
-  testWidgets('Add examination screen renders dropdowns and save button', (
+  testWidgets('Add examination screen renders subject picker and save button', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const MaterialApp(home: AddExamScreen()));
 
     expect(find.text('Add Examination'), findsOneWidget);
-    expect(find.text('CS 202 — Algorithms & Complexity'), findsOneWidget);
+    expect(find.text('Subject'), findsOneWidget);
     expect(find.text('Written Final'), findsOneWidget);
     expect(find.text('Save Exam'), findsOneWidget);
   });
@@ -270,7 +274,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: AddAssignmentScreen()));
 
     expect(find.text('Add Assignment'), findsOneWidget);
-    expect(find.text('CS 301 — Operating Systems'), findsOneWidget);
+    expect(find.text('Subject'), findsOneWidget);
     expect(find.text('High'), findsOneWidget);
     expect(find.text('Save Assignment'), findsOneWidget);
   });
@@ -293,7 +297,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: AddStudySessionScreen()));
 
     expect(find.text('Add Study Session'), findsOneWidget);
-    expect(find.text('MATH 204 — Linear Algebra'), findsOneWidget);
+    expect(find.text('Subject'), findsOneWidget);
     expect(find.text('45 min'), findsOneWidget);
     expect(find.text('Schedule Session'), findsOneWidget);
   });
@@ -339,7 +343,7 @@ void main() {
 
     expect(find.text('Student Profile'), findsOneWidget);
     expect(find.text('Student'), findsOneWidget);
-    expect(find.text('University Student'), findsOneWidget);
+    expect(find.text('Not set (tap Edit Profile)'), findsNWidgets(2));
     expect(find.text('Edit Profile'), findsOneWidget);
   });
 
@@ -727,13 +731,13 @@ void main() {
     expect(find.text('Ask AI Study Assistant'), findsOneWidget);
 
     await tester.pumpWidget(const MaterialApp(home: StudyAssistantScreen()));
-    expect(find.text('Study Assistant'), findsOneWidget);
-    expect(find.text('Hybrid Gemini + ML'), findsOneWidget);
+    expect(find.text('Study Assistant'), findsWidgets);
+    expect(find.text('AI Study Coach'), findsOneWidget);
 
-    await tester.tap(find.text('ML Exam Forecast'));
+    await tester.tap(find.text('Exam Readiness'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('On-Device ML Forecast'), findsOneWidget);
+    expect(find.textContaining('Exam Readiness Forecast'), findsOneWidget);
 
     await assistant.updateCloudConfig(
       proxyUrl: 'https://example-worker.workers.dev',
@@ -741,7 +745,7 @@ void main() {
     );
     final mockProxyClient = MockClient(
       (req) async => http.Response(
-        jsonEncode({'reply': 'Focus 45 min on Graph Traversal today.'}),
+        jsonEncode({'reply': '**Focus** 45 min on *Graph Traversal* today.'}),
         200,
       ),
     );
@@ -749,19 +753,92 @@ void main() {
       'Explain BFS vs DFS',
       httpClient: mockProxyClient,
     );
-    expect(cloudReply.sourceLabel, 'Gemini AI (Proxy)');
-    expect(cloudReply.text, contains('Graph Traversal'));
+    expect(cloudReply.sourceLabel, 'Gemini AI');
+    expect(cloudReply.text, 'Focus 45 min on Graph Traversal today.');
 
     final failingClient = MockClient(
       (req) async => http.Response('error', 503),
     );
-    final fallbackReply = await assistant.sendMessage(
+    final offlineAiNotice = await assistant.sendMessage(
+      'Explain Dijkstra algorithm',
+      httpClient: failingClient,
+    );
+    expect(offlineAiNotice.sourceLabel, 'Offline Mode');
+    expect(offlineAiNotice.text, contains('Turn on mobile data or Wi-Fi'));
+
+    final localDeadlinesReply = await assistant.sendMessage(
       'What are my deadlines?',
       httpClient: failingClient,
     );
-    expect(fallbackReply.sourceLabel, 'On-Device Assistant');
-    expect(fallbackReply.text, contains('pending assignment'));
+    expect(localDeadlinesReply.sourceLabel, 'Study Assistant');
+    expect(localDeadlinesReply.text, contains('pending assignment'));
 
     assistant.resetForTest();
+  });
+
+  testWidgets('New Google user can set custom university and degree without CS default', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    AuthService.instance.resetForTest();
+    LocalStorageService.instance.restoreDefaultsInMemory();
+
+    await AuthService.instance.applyGoogleAccountProfile(
+      displayName: 'Madavi Hettige',
+      email: 'madavi@gmail.com',
+    );
+    expect(LocalStorageService.instance.profile.needsAcademicSetup, isTrue);
+
+    await tester.pumpWidget(
+      const MaterialApp(home: EditProfileScreen(isOnboardingSetup: true)),
+    );
+    expect(find.text('Complete Your Profile'), findsOneWidget);
+    expect(find.text('Save & Continue'), findsOneWidget);
+    expect(find.text('Skip'), findsWidgets);
+
+    await tester.enterText(find.byType(TextField).at(1), 'University of Moratuwa');
+    await tester.enterText(find.byType(TextField).at(2), 'B.Sc. Mechanical Engineering');
+    await tester.tap(find.text('Save & Continue'));
+    await tester.pumpAndSettle();
+
+    expect(
+      LocalStorageService.instance.profile.institution,
+      'University of Moratuwa',
+    );
+    expect(
+      LocalStorageService.instance.profile.major,
+      'B.Sc. Mechanical Engineering',
+    );
+    expect(LocalStorageService.instance.profile.needsAcademicSetup, isFalse);
+
+    AuthService.instance.resetForTest();
+    LocalStorageService.instance.restoreDefaultsInMemory();
+  });
+
+  testWidgets('Students can enter any custom course in SubjectPickerField', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    LocalStorageService.instance.clearInMemoryForTest();
+
+    await tester.pumpWidget(const MaterialApp(home: CreateNoteScreen()));
+    await tester.enterText(
+      find.byType(TextField).at(0),
+      'ME 201 — Thermodynamics',
+    );
+    await tester.enterText(
+      find.byType(TextField).at(1),
+      'First Law Summary',
+    );
+    await tester.tap(find.text('Save Note'));
+    await tester.pumpAndSettle();
+
+    expect(LocalStorageService.instance.notes.first.courseCode, 'ME 201');
+    expect(
+      LocalStorageService.instance.notes.first.title,
+      'First Law Summary',
+    );
+
+    LocalStorageService.instance.restoreDefaultsInMemory();
   });
 }
