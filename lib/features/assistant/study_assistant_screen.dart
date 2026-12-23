@@ -20,7 +20,7 @@ class StudyAssistantScreen extends StatefulWidget {
 class _StudyAssistantScreenState extends State<StudyAssistantScreen> {
   static const List<String> _quickPrompts = [
     'My Deadlines',
-    'ML Exam Forecast',
+    'Exam Readiness',
     'My Classes',
     'Study Plan',
     'My Notes',

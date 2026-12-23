@@ -65,7 +65,7 @@ class StudyAssistantService extends ChangeNotifier {
   bool get isCloudAiConfigured =>
       activeProxyUrl.isNotEmpty || activeApiKey.isNotEmpty;
 
-  String get modeLabel => isCloudAiConfigured ? 'Hybrid Gemini + ML' : 'Offline ML';
+  String get modeLabel => 'AI Study Coach';
 
   /// Loads saved AI endpoint/key preferences and seeds the welcome message.
   Future<void> initialize() async {
@@ -98,11 +98,11 @@ class StudyAssistantService extends ChangeNotifier {
     return ChatMessage(
       id: 'welcome',
       text:
-          'Hi $greetingName! I am your Smart Study Assistant.\n\n'
-          'I combine Gemini AI with your local Timetable, Assignments, Exams, Notes, and On-Device ML model — and keep working offline whenever you do not have internet.',
+          'Hi $greetingName! I am your Study Assistant.\n\n'
+          'Ask me about any topic, or tap a shortcut below to check your deadlines, classes, exams, notes, and study readiness.',
       isUser: false,
       timestamp: DateTime.now(),
-      sourceLabel: isCloudAiConfigured ? 'Hybrid Assistant' : 'On-Device Assistant',
+      sourceLabel: 'Study Assistant',
     );
   }
 
@@ -170,21 +170,48 @@ class StudyAssistantService extends ChangeNotifier {
     notifyListeners();
 
     ChatMessage reply;
-    if (isCloudAiConfigured) {
-      final cloudReply = await _tryCloudGemini(prompt, httpClient: httpClient);
-      reply = cloudReply ??
-          _replyOffline(
-            prompt,
-            fallbackNote:
-                'Cloud AI could not be reached right now, so I answered using your Offline Study Assistant:\n\n',
-          );
-    } else {
+    if (_isDirectLocalQuery(prompt)) {
       reply = _replyOffline(prompt);
+    } else if (isCloudAiConfigured) {
+      final cloudReply = await _tryCloudGemini(prompt, httpClient: httpClient);
+      reply = cloudReply ?? _buildOfflineAiNotice(prompt);
+    } else {
+      reply = _buildOfflineAiNotice(prompt);
     }
 
     messages.add(reply);
     notifyListeners();
     return reply;
+  }
+
+  bool _isDirectLocalQuery(String rawPrompt) {
+    final q = rawPrompt.trim().toLowerCase();
+    return _matchesAny(q, [
+      'my deadlines',
+      'my classes',
+      'my notes',
+      'exam readiness',
+      'study plan',
+      'assignment',
+      'deadline',
+      'homework',
+      'lecture',
+      'timetable',
+      'reminder',
+      'note',
+    ]) &&
+        !_matchesAny(q, ['explain', 'what is', 'how does', 'why', 'quiz', 'summarize']);
+  }
+
+  String _cleanMarkdown(String raw) {
+    var cleaned = raw.replaceAll('**', '').replaceAll('__', '');
+    cleaned = cleaned.replaceAllMapped(
+      RegExp(r'(^|\s)\*([^\*\n]+)\*(\s|$|[.,!?])'),
+      (m) => '${m[1]}${m[2]}${m[3]}',
+    );
+    cleaned = cleaned.replaceAll(RegExp(r'`([^`]+)`'), r'$1');
+    cleaned = cleaned.replaceAll(RegExp(r'^#{1,6}\s+', multiLine: true), '');
+    return cleaned.trim();
   }
 
   Future<ChatMessage?> _tryCloudGemini(
@@ -214,10 +241,10 @@ class StudyAssistantService extends ChangeNotifier {
           if (answer != null && answer.trim().isNotEmpty) {
             return ChatMessage(
               id: 'ai_${DateTime.now().microsecondsSinceEpoch}',
-              text: answer.trim(),
+              text: _cleanMarkdown(answer),
               isUser: false,
               timestamp: DateTime.now(),
-              sourceLabel: 'Gemini AI (Proxy)',
+              sourceLabel: 'Gemini AI',
             );
           }
         }
@@ -238,7 +265,8 @@ class StudyAssistantService extends ChangeNotifier {
                     {
                       'text':
                           'You are a concise, encouraging university Study Assistant inside the Smart Student Companion mobile app. '
-                          'Use the student context below when relevant, and keep answers clear and practical.\n\n'
+                          'Reply in plain text without markdown asterisks (** or *). '
+                          'Use the student context below when relevant, and never treat "Study Readiness" as a course name.\n\n'
                           '$contextSummary',
                     },
                   ],
@@ -269,7 +297,7 @@ class StudyAssistantService extends ChangeNotifier {
             if (text != null && text.trim().isNotEmpty) {
               return ChatMessage(
                 id: 'ai_${DateTime.now().microsecondsSinceEpoch}',
-                text: text.trim(),
+                text: _cleanMarkdown(text),
                 isUser: false,
                 timestamp: DateTime.now(),
                 sourceLabel: 'Gemini AI',
@@ -321,13 +349,33 @@ class StudyAssistantService extends ChangeNotifier {
           (l) => '${l.code} ${l.title} (${l.dayOfWeek} ${l.timeRange})',
         );
 
-    return 'Student: ${storage.profile.name} (${storage.profile.major})\n'
-        'ML Exam Readiness: ${ml.readinessPercent}% (${ml.riskLabel}), Predicted Exam Score: ${ml.predictedExamScore}/100\n'
+    final majorText = storage.profile.major.trim().isEmpty
+        ? ''
+        : ' (${storage.profile.major.trim()})';
+    return 'Student: ${storage.profile.name}$majorText\n'
+        'Estimated Exam Readiness: ${ml.readinessPercent}% (${ml.riskLabel}), Expected Score: ${ml.predictedExamScore}/100\n'
         'Weekly Studied Hours: ${storage.totalStudiedHoursThisWeek.toStringAsFixed(1)}h\n'
         'Pending Assignments (${pending.length}): ${pendingLines.isEmpty ? "None" : pendingLines.join("; ")}\n'
         'Upcoming Exams (${storage.exams.length}): ${upcomingExams.isEmpty ? "None" : upcomingExams.join("; ")}\n'
         'Lectures (${storage.lectures.length}): ${lectureLines.isEmpty ? "None" : lectureLines.join("; ")}\n'
         'Saved Notes: ${storage.notes.length}';
+  }
+
+  ChatMessage _buildOfflineAiNotice(String prompt) {
+    final storage = LocalStorageService.instance;
+    final ml = StudyMlService.instance.predictFromStorage(storage);
+    return ChatMessage(
+      id: 'offline_${DateTime.now().microsecondsSinceEpoch}',
+      text:
+          'You appear to be offline right now. Turn on mobile data or Wi-Fi to get full AI explanations for "${prompt.length > 42 ? '${prompt.substring(0, 42)}...' : prompt}".\n\n'
+          'Your current offline summary:\n'
+          '• Pending assignments: ${storage.pendingAssignmentsCount}\n'
+          '• Upcoming exams: ${storage.exams.length}\n'
+          '• Exam readiness: ${ml.readinessPercent}% (${ml.recommendationText})',
+      isUser: false,
+      timestamp: DateTime.now(),
+      sourceLabel: 'Offline Mode',
+    );
   }
 
   /// Pure on-device smart assistant powered by local SQLite data + StudyMlService.
@@ -349,7 +397,7 @@ class StudyAssistantService extends ChangeNotifier {
               '${fallbackNote}You have 0 pending assignments right now! Great job staying ahead.',
           isUser: false,
           timestamp: DateTime.now(),
-          sourceLabel: 'On-Device Assistant',
+          sourceLabel: 'Study Assistant',
           actionTarget: AssistantRouteTarget.assignments,
           actionLabel: 'Open Assignments',
         );
@@ -364,9 +412,26 @@ class StudyAssistantService extends ChangeNotifier {
             '${fallbackNote}You have ${pending.length} pending assignment${pending.length == 1 ? '' : 's'}:\n$lines\n\nTip: Tackle High-priority or Overdue items first in a 45-min Focus block.',
         isUser: false,
         timestamp: DateTime.now(),
-        sourceLabel: 'On-Device Assistant',
+        sourceLabel: 'Study Assistant',
         actionTarget: AssistantRouteTarget.assignments,
         actionLabel: 'View Assignments',
+      );
+    }
+
+    if (_matchesAny(q, ['ml', 'predict', 'ready', 'readiness', 'score', 'analytics', 'progress'])) {
+      return ChatMessage(
+        id: id,
+        text:
+            '${fallbackNote}Exam Readiness Forecast:\n'
+            '• Current Readiness: ${ml.readinessPercent}% (${ml.riskLabel})\n'
+            '• Expected Exam Score: ${ml.predictedExamScore}/100\n'
+            '• Weekly Focus Logged: ${storage.totalStudiedHoursThisWeek.toStringAsFixed(1)} hrs\n'
+            '• Suggested Next Step: ${ml.recommendationText}',
+        isUser: false,
+        timestamp: DateTime.now(),
+        sourceLabel: 'Study Assistant',
+        actionTarget: AssistantRouteTarget.analytics,
+        actionLabel: 'Open Analytics',
       );
     }
 
@@ -375,10 +440,10 @@ class StudyAssistantService extends ChangeNotifier {
         return ChatMessage(
           id: id,
           text:
-              '${fallbackNote}No exams are scheduled yet. Your current On-Device ML baseline readiness is ${ml.readinessPercent}% (predicted score ${ml.predictedExamScore}/100).',
+              '${fallbackNote}No exams are scheduled yet. Your current exam readiness is ${ml.readinessPercent}% (expected score ${ml.predictedExamScore}/100).',
           isUser: false,
           timestamp: DateTime.now(),
-          sourceLabel: 'On-Device ML',
+          sourceLabel: 'Study Assistant',
           actionTarget: AssistantRouteTarget.exams,
           actionLabel: 'Open Exams',
         );
@@ -393,29 +458,12 @@ class StudyAssistantService extends ChangeNotifier {
       return ChatMessage(
         id: id,
         text:
-            '${fallbackNote}Upcoming Exams:\n$lines\n\nOn-Device ML Forecast: ${ml.readinessPercent}% readiness (${ml.riskLabel}) — ${ml.recommendationText}',
+            '${fallbackNote}Upcoming Exams:\n$lines\n\nReadiness Forecast: ${ml.readinessPercent}% (${ml.riskLabel}) — ${ml.recommendationText}',
         isUser: false,
         timestamp: DateTime.now(),
-        sourceLabel: 'On-Device ML',
+        sourceLabel: 'Study Assistant',
         actionTarget: AssistantRouteTarget.exams,
         actionLabel: 'Open Exams',
-      );
-    }
-
-    if (_matchesAny(q, ['ml', 'predict', 'ready', 'readiness', 'score', 'analytics', 'progress'])) {
-      return ChatMessage(
-        id: id,
-        text:
-            '${fallbackNote}On-Device ML Forecast for you:\n'
-            '• Exam Readiness: ${ml.readinessPercent}% (${ml.riskLabel})\n'
-            '• Predicted Exam Score: ${ml.predictedExamScore}/100\n'
-            '• Weekly Focus Logged: ${storage.totalStudiedHoursThisWeek.toStringAsFixed(1)} hrs\n'
-            '• ML Advice: ${ml.recommendationText}',
-        isUser: false,
-        timestamp: DateTime.now(),
-        sourceLabel: 'On-Device ML Model',
-        actionTarget: AssistantRouteTarget.analytics,
-        actionLabel: 'Open Analytics',
       );
     }
 
@@ -427,7 +475,7 @@ class StudyAssistantService extends ChangeNotifier {
               '${fallbackNote}Your weekly timetable is currently empty. Add your classes so I can remind you before lectures start!',
           isUser: false,
           timestamp: DateTime.now(),
-          sourceLabel: 'On-Device Assistant',
+          sourceLabel: 'Study Assistant',
           actionTarget: AssistantRouteTarget.timetable,
           actionLabel: 'Open Timetable',
         );
@@ -441,7 +489,7 @@ class StudyAssistantService extends ChangeNotifier {
         text: '${fallbackNote}Your scheduled lectures:\n$lines',
         isUser: false,
         timestamp: DateTime.now(),
-        sourceLabel: 'On-Device Assistant',
+        sourceLabel: 'Study Assistant',
         actionTarget: AssistantRouteTarget.timetable,
         actionLabel: 'View Timetable',
       );
@@ -452,10 +500,10 @@ class StudyAssistantService extends ChangeNotifier {
         return ChatMessage(
           id: id,
           text:
-              '${fallbackNote}You have 0 saved notes yet. Try creating a note or using the ML Kit Camera Scanner to digitize whiteboard or textbook notes!',
+              '${fallbackNote}You have 0 saved notes yet. Try creating a note or scanning textbook/whiteboard text with the camera!',
           isUser: false,
           timestamp: DateTime.now(),
-          sourceLabel: 'On-Device Assistant',
+          sourceLabel: 'Study Assistant',
           actionTarget: AssistantRouteTarget.notes,
           actionLabel: 'Open Notes',
         );
@@ -470,7 +518,7 @@ class StudyAssistantService extends ChangeNotifier {
             '${fallbackNote}You have ${storage.notes.length} saved study note${storage.notes.length == 1 ? '' : 's'}:\n$lines',
         isUser: false,
         timestamp: DateTime.now(),
-        sourceLabel: 'On-Device Assistant',
+        sourceLabel: 'Study Assistant',
         actionTarget: AssistantRouteTarget.notes,
         actionLabel: 'Browse Notes',
       );
@@ -484,10 +532,10 @@ class StudyAssistantService extends ChangeNotifier {
             '1. Run a ${ml.recommendedMinutes}-min Focus Mode block on ${ml.prioritySubject}.\n'
             '2. Use active recall: write 3 key concepts from memory after each block.\n'
             '3. Take a 5–10 min break before your next session.\n\n'
-            'Current readiness: ${ml.readinessPercent}% (predicted score ${ml.predictedExamScore}/100).',
+            'Current readiness: ${ml.readinessPercent}% (expected score ${ml.predictedExamScore}/100).',
         isUser: false,
         timestamp: DateTime.now(),
-        sourceLabel: 'On-Device ML + Planner',
+        sourceLabel: 'Study Assistant',
         actionTarget: AssistantRouteTarget.studyPlanner,
         actionLabel: 'Open Study Planner',
       );
@@ -497,29 +545,27 @@ class StudyAssistantService extends ChangeNotifier {
       return ChatMessage(
         id: id,
         text:
-            '${fallbackNote}Here is what I can help with right away (even offline):\n'
-            '• Check pending deadlines & overdue assignments\n'
-            '• Show your lectures & upcoming exams\n'
-            '• Run your On-Device ML exam readiness forecast\n'
-            '• Suggest a personalized Pomodoro study plan\n\n'
-            'For general textbook/subject explanations, connect a Cloudflare Gemini Proxy or API key in AI Setup!',
+            '${fallbackNote}Here is what I can help with:\n'
+            '• Check pending deadlines & upcoming exams\n'
+            '• View your lectures, notes & exam readiness\n'
+            '• Build a focused study plan\n'
+            '• Answer subject questions with AI when online',
         isUser: false,
         timestamp: DateTime.now(),
-        sourceLabel: 'On-Device Assistant',
+        sourceLabel: 'Study Assistant',
       );
     }
 
     return ChatMessage(
       id: id,
       text:
-          '${fallbackNote}Offline Summary for "${prompt.length > 42 ? '${prompt.substring(0, 42)}...' : prompt}":\n'
+          '${fallbackNote}Summary for "${prompt.length > 42 ? '${prompt.substring(0, 42)}...' : prompt}":\n'
           '• Pending assignments: ${storage.pendingAssignmentsCount}\n'
           '• Scheduled exams: ${storage.exams.length}\n'
-          '• ML Exam Readiness: ${ml.readinessPercent}% (${ml.recommendationText})\n\n'
-          'Tip: Ask about "deadlines", "exams", "ML forecast", "classes", or "notes" offline — or connect Gemini AI in AI Setup for full generative tutoring!',
+          '• Exam readiness: ${ml.readinessPercent}% (${ml.recommendationText})',
       isUser: false,
       timestamp: DateTime.now(),
-      sourceLabel: 'On-Device Assistant',
+      sourceLabel: 'Study Assistant',
     );
   }
 
