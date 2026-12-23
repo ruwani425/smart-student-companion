@@ -728,7 +728,7 @@ void main() {
 
     await tester.pumpWidget(const MaterialApp(home: StudyAssistantScreen()));
     expect(find.text('Study Assistant'), findsOneWidget);
-    expect(find.text('Offline ML'), findsOneWidget);
+    expect(find.text('Hybrid Gemini + ML'), findsOneWidget);
 
     await tester.tap(find.text('ML Exam Forecast'));
     await tester.pumpAndSettle();

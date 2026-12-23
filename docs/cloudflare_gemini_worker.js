@@ -40,6 +40,19 @@ export default {
         });
       }
 
+      if (!env.GEMINI_API_KEY) {
+        return new Response(
+          JSON.stringify({ error: "GEMINI_API_KEY secret is missing in Cloudflare" }),
+          {
+            status: 500,
+            headers: {
+              "Content-Type": "application/json",
+              "Access-Control-Allow-Origin": "*",
+            },
+          }
+        );
+      }
+
       const apiUrl =
         "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" +
         env.GEMINI_API_KEY;
@@ -63,9 +76,32 @@ export default {
       });
 
       const data = await geminiResponse.json();
-      const reply =
-        data?.candidates?.[0]?.content?.parts?.[0]?.text ||
-        "Sorry, I could not generate a response right now.";
+      if (!geminiResponse.ok) {
+        return new Response(
+          JSON.stringify({
+            error: data?.error?.message || "Gemini API error",
+            status: geminiResponse.status,
+          }),
+          {
+            status: 502,
+            headers: {
+              "Content-Type": "application/json",
+              "Access-Control-Allow-Origin": "*",
+            },
+          }
+        );
+      }
+
+      const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!reply) {
+        return new Response(JSON.stringify({ error: "Empty Gemini reply" }), {
+          status: 502,
+          headers: {
+            "Content-Type": "application/json",
+            "Access-Control-Allow-Origin": "*",
+          },
+        });
+      }
 
       return new Response(JSON.stringify({ reply }), {
         headers: {

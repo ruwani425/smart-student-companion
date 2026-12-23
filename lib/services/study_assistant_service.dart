@@ -99,8 +99,7 @@ class StudyAssistantService extends ChangeNotifier {
       id: 'welcome',
       text:
           'Hi $greetingName! I am your Smart Study Assistant.\n\n'
-          'I work offline using your local Timetable, Assignments, Exams, Notes, and On-Device ML readiness model. '
-          'You can also connect a Cloudflare Gemini Proxy or personal Gemini key from the AI Setup icon above for generative AI answers!',
+          'I combine Gemini AI with your local Timetable, Assignments, Exams, Notes, and On-Device ML model — and keep working offline whenever you do not have internet.',
       isUser: false,
       timestamp: DateTime.now(),
       sourceLabel: isCloudAiConfigured ? 'Hybrid Assistant' : 'On-Device Assistant',

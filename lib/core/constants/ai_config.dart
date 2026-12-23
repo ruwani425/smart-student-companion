@@ -8,7 +8,7 @@ class AiConfig {
 
   static const String geminiProxyUrl = String.fromEnvironment(
     'GEMINI_PROXY_URL',
-    defaultValue: '',
+    defaultValue: 'https://smart-student-ai.ruwanielv.workers.dev',
   );
 
   static const String geminiApiKey = String.fromEnvironment(

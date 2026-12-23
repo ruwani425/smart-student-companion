@@ -423,7 +423,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Offline ML schedule insights • Optional Gemini AI',
+                    'Gemini AI + On-Device ML study coach',
                     style: TextStyle(
                       fontSize: 12,
                       color: context.textSecondary,
