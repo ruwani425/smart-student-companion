@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/circular_icon_button.dart';
+import '../../core/widgets/date_time_picker_field.dart';
 import '../../models/exam.dart';
 import '../../services/local_storage_service.dart';
 
@@ -68,7 +69,12 @@ class _AddExamScreenState extends State<AddExamScreen> {
       _selectedSubject = _subjects[0];
       _selectedExamType = _examTypes[0];
       _selectedPrepStatus = _prepStatuses[2];
-      _dateController = TextEditingController(text: 'Dec 22, 2026');
+      _dateController = TextEditingController(
+        text: DateTimePickerHelper.formatDate(
+          DateTime.now(),
+          PickerDateFormat.shortMonth,
+        ),
+      );
       _timeController = TextEditingController(text: '09:00 AM');
       _durationController = TextEditingController(text: '150');
       _locationController = TextEditingController();
@@ -206,7 +212,15 @@ class _AddExamScreenState extends State<AddExamScreen> {
                             children: [
                               _buildLabel(context, 'Exam Date'),
                               const SizedBox(height: 8),
-                              _buildTextField(context, _dateController),
+                              PickerFormField(
+                                controller: _dateController,
+                                icon: Icons.calendar_today_rounded,
+                                onTap: () => pickDateIntoController(
+                                  context: context,
+                                  controller: _dateController,
+                                  format: PickerDateFormat.shortMonth,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -217,7 +231,15 @@ class _AddExamScreenState extends State<AddExamScreen> {
                             children: [
                               _buildLabel(context, 'Start Time'),
                               const SizedBox(height: 8),
-                              _buildTextField(context, _timeController),
+                              PickerFormField(
+                                controller: _timeController,
+                                icon: Icons.access_time_rounded,
+                                onTap: () => pickAlarmTimeIntoController(
+                                  context: context,
+                                  controller: _timeController,
+                                  title: 'Select Exam Start Time',
+                                ),
+                              ),
                             ],
                           ),
                         ),

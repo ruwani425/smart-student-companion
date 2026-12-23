@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/circular_icon_button.dart';
+import '../../core/widgets/date_time_picker_field.dart';
 import '../../models/assignment.dart';
 import '../../services/local_storage_service.dart';
 
@@ -53,7 +54,12 @@ class _AddAssignmentScreenState extends State<AddAssignmentScreen> {
       _selectedSubject = _subjects[0];
       _selectedPriority = 'High';
       _titleController = TextEditingController();
-      _dateController = TextEditingController(text: '12/21/2026');
+      _dateController = TextEditingController(
+        text: DateTimePickerHelper.formatDate(
+          DateTime.now(),
+          PickerDateFormat.slashNumeric,
+        ),
+      );
       _timeController = TextEditingController(text: '11:59 PM');
       _notesController = TextEditingController();
     }
@@ -211,7 +217,15 @@ class _AddAssignmentScreenState extends State<AddAssignmentScreen> {
                             children: [
                               _buildLabel(context, 'Due Date'),
                               const SizedBox(height: 8),
-                              _buildTextField(context, _dateController),
+                              PickerFormField(
+                                controller: _dateController,
+                                icon: Icons.calendar_today_rounded,
+                                onTap: () => pickDateIntoController(
+                                  context: context,
+                                  controller: _dateController,
+                                  format: PickerDateFormat.slashNumeric,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -222,7 +236,15 @@ class _AddAssignmentScreenState extends State<AddAssignmentScreen> {
                             children: [
                               _buildLabel(context, 'Due Time'),
                               const SizedBox(height: 8),
-                              _buildTextField(context, _timeController),
+                              PickerFormField(
+                                controller: _timeController,
+                                icon: Icons.access_time_rounded,
+                                onTap: () => pickAlarmTimeIntoController(
+                                  context: context,
+                                  controller: _timeController,
+                                  title: 'Select Due Time',
+                                ),
+                              ),
                             ],
                           ),
                         ),

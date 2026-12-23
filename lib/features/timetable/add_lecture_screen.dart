@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/circular_icon_button.dart';
+import '../../core/widgets/date_time_picker_field.dart';
 import '../../models/lecture.dart';
 import '../../services/local_storage_service.dart';
 
@@ -51,9 +52,7 @@ class _AddLectureScreenState extends State<AddLectureScreen> {
       _descriptionController = TextEditingController(text: existing.description);
     } else {
       _selectedDay = 'Friday';
-      _subjectController = TextEditingController(
-        text: 'CS 202 — Data Structures',
-      );
+      _subjectController = TextEditingController();
       _titleController = TextEditingController();
       _startTimeController = TextEditingController(text: '10:00 AM');
       _endTimeController = TextEditingController(text: '11:30 AM');
@@ -84,7 +83,8 @@ class _AddLectureScreenState extends State<AddLectureScreen> {
       return;
     }
 
-    final code = _subjectController.text.split('—').first.trim();
+    final rawCode = _subjectController.text.split('—').first.trim();
+    final code = rawCode.isEmpty ? 'Course' : rawCode;
     final location = _locationController.text.trim().isEmpty
         ? 'Main Hall'
         : _locationController.text.trim();
@@ -170,7 +170,11 @@ class _AddLectureScreenState extends State<AddLectureScreen> {
                   children: [
                     _buildLabel(context, 'Subject Name'),
                     const SizedBox(height: 8),
-                    _buildTextField(context, _subjectController),
+                    _buildTextField(
+                      context,
+                      _subjectController,
+                      hintText: 'e.g., CS 202 — Data Structures',
+                    ),
                     const SizedBox(height: 16),
                     _buildLabel(context, 'Lecture Title'),
                     const SizedBox(height: 8),
@@ -231,7 +235,15 @@ class _AddLectureScreenState extends State<AddLectureScreen> {
                             children: [
                               _buildLabel(context, 'Start Time'),
                               const SizedBox(height: 8),
-                              _buildTextField(context, _startTimeController),
+                              PickerFormField(
+                                controller: _startTimeController,
+                                icon: Icons.access_time_rounded,
+                                onTap: () => pickAlarmTimeIntoController(
+                                  context: context,
+                                  controller: _startTimeController,
+                                  title: 'Select Start Time',
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -242,7 +254,15 @@ class _AddLectureScreenState extends State<AddLectureScreen> {
                             children: [
                               _buildLabel(context, 'End Time'),
                               const SizedBox(height: 8),
-                              _buildTextField(context, _endTimeController),
+                              PickerFormField(
+                                controller: _endTimeController,
+                                icon: Icons.access_time_rounded,
+                                onTap: () => pickAlarmTimeIntoController(
+                                  context: context,
+                                  controller: _endTimeController,
+                                  title: 'Select End Time',
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -262,7 +282,7 @@ class _AddLectureScreenState extends State<AddLectureScreen> {
                     _buildTextField(
                       context,
                       _lecturerController,
-                      hintText: 'e.g., Prof. Sarah Jenkins',
+                      hintText: 'e.g., Dr. Alan Silva',
                     ),
                     const SizedBox(height: 16),
                     _buildLabel(context, 'Description (Optional)'),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/circular_icon_button.dart';
+import '../../core/widgets/date_time_picker_field.dart';
 import '../../services/notification_service.dart';
 
 class AddReminderScreen extends StatefulWidget {
@@ -33,14 +34,15 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
   @override
   void initState() {
     super.initState();
-    _titleController = TextEditingController(
-      text: 'Review CS 202 Graph Traversal Notes',
+    _titleController = TextEditingController();
+    _dateController = TextEditingController(
+      text: DateTimePickerHelper.formatDate(
+        DateTime.now(),
+        PickerDateFormat.slashNumeric,
+      ),
     );
-    _dateController = TextEditingController(text: '12/19/2026');
     _timeController = TextEditingController(text: '08:30 AM');
-    _noteController = TextEditingController(
-      text: 'Focus on BFS, DFS, and Dijkstra shortest path examples.',
-    );
+    _noteController = TextEditingController();
   }
 
   @override
@@ -162,7 +164,11 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                   children: [
                     _buildLabel(context, 'Reminder Title'),
                     const SizedBox(height: 8),
-                    _buildTextField(context, _titleController),
+                    _buildTextField(
+                      context,
+                      _titleController,
+                      hintText: 'e.g., Review Lecture Notes',
+                    ),
                     const SizedBox(height: 16),
                     _buildLabel(context, 'Course or Category'),
                     const SizedBox(height: 8),
@@ -216,7 +222,15 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                             children: [
                               _buildLabel(context, 'Date'),
                               const SizedBox(height: 8),
-                              _buildTextField(context, _dateController),
+                              PickerFormField(
+                                controller: _dateController,
+                                icon: Icons.calendar_today_rounded,
+                                onTap: () => pickDateIntoController(
+                                  context: context,
+                                  controller: _dateController,
+                                  format: PickerDateFormat.slashNumeric,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -227,7 +241,15 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
                             children: [
                               _buildLabel(context, 'Time'),
                               const SizedBox(height: 8),
-                              _buildTextField(context, _timeController),
+                              PickerFormField(
+                                controller: _timeController,
+                                icon: Icons.access_time_rounded,
+                                onTap: () => pickAlarmTimeIntoController(
+                                  context: context,
+                                  controller: _timeController,
+                                  title: 'Select Reminder Time',
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -450,8 +472,9 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
 
   static Widget _buildTextField(
     BuildContext context,
-    TextEditingController controller,
-  ) {
+    TextEditingController controller, {
+    String? hintText,
+  }) {
     return TextField(
       controller: controller,
       style: TextStyle(
@@ -460,6 +483,8 @@ class _AddReminderScreenState extends State<AddReminderScreen> {
         fontWeight: FontWeight.w500,
       ),
       decoration: InputDecoration(
+        hintText: hintText,
+        hintStyle: TextStyle(color: context.textSecondary, fontSize: 14),
         filled: true,
         fillColor: context.surfaceColor,
         contentPadding: const EdgeInsets.symmetric(
