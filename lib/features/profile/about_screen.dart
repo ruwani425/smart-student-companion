@@ -7,10 +7,10 @@ class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
   static const _details = [
-    (label: 'Module', value: 'COM640 – Advanced Mobile Dev'),
-    (label: 'Platform', value: 'Android / Flutter (Material 3)'),
-    (label: 'Storage Mode', value: 'SQLite & SharedPreferences (Local)'),
-    (label: 'Project', value: 'COM640 Mobile App Engineering'),
+    (label: 'Version', value: '1.0.0'),
+    (label: 'Platform', value: 'Android'),
+    (label: 'Data Storage', value: 'Private On-Device Storage'),
+    (label: 'Features', value: 'Timetable, Tasks, Notes & Study Coach'),
   ];
 
   @override
@@ -128,7 +128,7 @@ class AboutScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     Text(
-                      'An offline-first academic planner built with Flutter to help university students manage weekly timetables, assignments, exams, study focus sessions, and course notes in one place.',
+                      'An offline-first academic planner designed to help university students manage weekly timetables, assignments, exams, study focus sessions, and course notes in one place.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,

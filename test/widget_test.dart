@@ -441,7 +441,7 @@ void main() {
 
     expect(find.text('About'), findsOneWidget);
     expect(find.text('Smart Student Companion'), findsOneWidget);
-    expect(find.text('COM640 – Advanced Mobile Dev'), findsOneWidget);
+    expect(find.text('Private On-Device Storage'), findsOneWidget);
   });
 
   testWidgets('Help screen renders quick start guide and instructions', (

@@ -293,56 +293,73 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          IconButton(
-                            visualDensity: VisualDensity.compact,
-                            onPressed: () => setState(() {
-                              _focusedMonth = DateTime(
-                                _focusedMonth.year,
-                                _focusedMonth.month - 1,
-                                1,
-                              );
-                            }),
-                            icon: Icon(
-                              Icons.chevron_left_rounded,
-                              color: context.textPrimary,
+                      Expanded(
+                        child: Row(
+                          children: [
+                            IconButton(
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 28,
+                                minHeight: 32,
+                              ),
+                              onPressed: () => setState(() {
+                                _focusedMonth = DateTime(
+                                  _focusedMonth.year,
+                                  _focusedMonth.month - 1,
+                                  1,
+                                );
+                              }),
+                              icon: Icon(
+                                Icons.chevron_left_rounded,
+                                color: context.textPrimary,
+                              ),
                             ),
-                          ),
-                          Text(
-                            _monthTitle,
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: context.textPrimary,
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  _monthTitle,
+                                  style: TextStyle(
+                                    fontSize: 18.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: context.textPrimary,
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
-                          IconButton(
-                            visualDensity: VisualDensity.compact,
-                            onPressed: () => setState(() {
-                              _focusedMonth = DateTime(
-                                _focusedMonth.year,
-                                _focusedMonth.month + 1,
-                                1,
-                              );
-                            }),
-                            icon: Icon(
-                              Icons.chevron_right_rounded,
-                              color: context.textPrimary,
+                            IconButton(
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 28,
+                                minHeight: 32,
+                              ),
+                              onPressed: () => setState(() {
+                                _focusedMonth = DateTime(
+                                  _focusedMonth.year,
+                                  _focusedMonth.month + 1,
+                                  1,
+                                );
+                              }),
+                              icon: Icon(
+                                Icons.chevron_right_rounded,
+                                color: context.textPrimary,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       Container(
-                        padding: const EdgeInsets.all(4),
+                        padding: const EdgeInsets.all(3),
                         decoration: BoxDecoration(
                           color: context.surfaceColor,
                           borderRadius: BorderRadius.circular(24),
                           border: Border.all(color: context.borderColor),
                         ),
                         child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             _buildModeTab('Month'),
                             _buildModeTab('Week'),
@@ -435,7 +452,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     return GestureDetector(
       onTap: () => setState(() => _viewMode = label),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
         decoration: BoxDecoration(
           color: active
               ? (isDark ? AppColors.primaryLight : AppColors.primarySoft)
@@ -449,7 +466,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 ? (isDark ? AppColors.darkBackground : const Color(0xFF3730A3))
                 : context.textSecondary,
             fontWeight: FontWeight.bold,
-            fontSize: 13,
+            fontSize: 12.5,
           ),
         ),
       ),
