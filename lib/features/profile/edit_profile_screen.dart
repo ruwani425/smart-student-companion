@@ -479,17 +479,23 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           backgroundColor: _accentIndigo,
                           foregroundColor: Colors.white,
                           elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
                         ),
-                        child: Text(
-                          widget.isOnboardingSetup
-                              ? 'Save & Continue'
-                              : 'Save Changes',
-                          style: const TextStyle(
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.bold,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            widget.isOnboardingSetup
+                                ? 'Save & Continue'
+                                : 'Save Changes',
+                            maxLines: 1,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ),
