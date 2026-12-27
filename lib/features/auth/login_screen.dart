@@ -128,14 +128,14 @@ class _LoginScreenState extends State<LoginScreen> {
             children: [
               const SizedBox(height: 8),
               Center(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
                   child: SizedBox(
-                    width: 72,
-                    height: 72,
+                    width: 84,
+                    height: 84,
                     child: Image.asset(
                       'assets/images/app_logo.png',
-                      fit: BoxFit.cover,
+                      fit: BoxFit.contain,
                       errorBuilder: (_, _, _) => Container(
                         color: isDark
                             ? AppColors.primaryLight.withValues(alpha: 0.2)
@@ -285,7 +285,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 _buildInput(
                   context,
                   controller: _majorController,
-                  hint: 'e.g., B.Sc. Engineering, Business, CS',
+                  hint: 'e.g., B.Sc. Engineering, Business',
                   icon: Icons.menu_book_outlined,
                 ),
               ],

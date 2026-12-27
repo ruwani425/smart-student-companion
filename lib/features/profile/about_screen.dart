@@ -69,14 +69,14 @@ class AboutScreen extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(22),
+                    Padding(
+                      padding: const EdgeInsets.all(2),
                       child: SizedBox(
-                        width: 80,
-                        height: 80,
+                        width: 84,
+                        height: 84,
                         child: Image.asset(
                           'assets/images/app_logo.png',
-                          fit: BoxFit.cover,
+                          fit: BoxFit.contain,
                           errorBuilder: (_, _, _) => Container(
                             decoration: BoxDecoration(
                               color: isDark

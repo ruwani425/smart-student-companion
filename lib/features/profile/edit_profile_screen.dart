@@ -221,76 +221,78 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Center(
-                      child: Stack(
-                        children: [
-                          GestureDetector(
-                            onTap: _showPhotoSourceSheet,
-                            child: Container(
-                              padding: const EdgeInsets.all(3),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: isDark
-                                      ? AppColors.primaryLight
-                                      : const Color(0xFFA5B4FC),
-                                  width: 2,
-                                ),
-                              ),
-                              child: ProfileAvatar(
-                                profile: LocalStorageService.instance.profile,
-                                size: 92,
-                                fallbackBgColor: isDark
-                                    ? AppColors.primaryLight.withValues(
-                                        alpha: 0.22,
-                                      )
-                                    : const Color(0xFFEFEBFF),
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            bottom: 0,
-                            right: 0,
-                            child: GestureDetector(
+                    if (!widget.isOnboardingSetup) ...[
+                      Center(
+                        child: Stack(
+                          children: [
+                            GestureDetector(
                               onTap: _showPhotoSourceSheet,
                               child: Container(
-                                padding: const EdgeInsets.all(8),
+                                padding: const EdgeInsets.all(3),
                                 decoration: BoxDecoration(
-                                  color: _accentIndigo,
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: context.surfaceColor,
+                                    color: isDark
+                                        ? AppColors.primaryLight
+                                        : const Color(0xFFA5B4FC),
                                     width: 2,
                                   ),
                                 ),
-                                child: const Icon(
-                                  Icons.camera_alt_outlined,
-                                  size: 16,
-                                  color: Colors.white,
+                                child: ProfileAvatar(
+                                  profile: LocalStorageService.instance.profile,
+                                  size: 92,
+                                  fallbackBgColor: isDark
+                                      ? AppColors.primaryLight.withValues(
+                                          alpha: 0.22,
+                                        )
+                                      : const Color(0xFFEFEBFF),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                            Positioned(
+                              bottom: 0,
+                              right: 0,
+                              child: GestureDetector(
+                                onTap: _showPhotoSourceSheet,
+                                child: Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: _accentIndigo,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: context.surfaceColor,
+                                      width: 2,
+                                    ),
+                                  ),
+                                  child: const Icon(
+                                    Icons.camera_alt_outlined,
+                                    size: 16,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    Center(
-                      child: GestureDetector(
-                        onTap: () => _pickPhoto(ImageSource.gallery),
-                        child: Text(
-                          'Choose from device gallery',
-                          style: TextStyle(
-                            color: isDark
-                                ? AppColors.primaryLight
-                                : _accentIndigo,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                      const SizedBox(height: 12),
+                      Center(
+                        child: GestureDetector(
+                          onTap: () => _pickPhoto(ImageSource.gallery),
+                          child: Text(
+                            'Choose from device gallery',
+                            style: TextStyle(
+                              color: isDark
+                                  ? AppColors.primaryLight
+                                  : _accentIndigo,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 24),
+                      const SizedBox(height: 24),
+                    ],
                     _buildLabel(context, 'Full Name'),
                     const SizedBox(height: 8),
                     _buildTextField(
